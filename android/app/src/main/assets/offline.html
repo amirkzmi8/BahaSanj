@@ -342,6 +342,11 @@ tbody tr.sel td{font-weight:700}
           <input id="f-area" name="totalArea" type="number" inputmode="numeric" min="20" max="200000" value="400">
           <small class="hint" id="areaHint"></small>
         </div>
+        <div class="field">
+          <label for="f-land">قیمت زمین <span>(تومان، اختیاری)</span></label>
+          <input id="f-land" name="landPrice" type="number" inputmode="numeric" min="0" step="1000000" value="0" placeholder="مثلاً ۵۰۰۰۰۰۰۰۰۰">
+          <small class="hint">کل قیمت زمین به پول امروز. اگر نمی‌خواهی زمین در برآورد بیاید، صفر بگذار.</small>
+        </div>
         <div class="error" id="err1" role="alert"></div>
       </fieldset>
 
@@ -361,6 +366,29 @@ tbody tr.sel td{font-weight:700}
         <div class="field">
           <label>هزینه‌های جانبی</label>
           <ul class="switch-list" id="sideBox"></ul>
+        </div>
+        <div class="field">
+          <label class="check-line">
+            <input type="checkbox" id="f-demo">
+            <span>پروژه تخریب و نوسازی است <small class="muted">(هزینه تخریب اضافه می‌شود)</small></span>
+          </label>
+          <div id="demoBox" hidden>
+            <div class="row-2">
+              <div class="field">
+                <label for="f-demoarea">زیربنای بناى موجود <span>(مترمربع)</span></label>
+                <input id="f-demoarea" type="number" inputmode="numeric" min="1" max="200000" value="300">
+              </div>
+              <div class="field">
+                <label for="f-demorate">نرخ تخریب هر متر <span>(تومان)</span></label>
+                <input id="f-demorate" type="number" inputmode="numeric" min="0" step="10000" value="0" placeholder="خودکار">
+              </div>
+            </div>
+            <div class="field">
+              <label>روش تخریب</label>
+              <div class="seg" id="demoSeg"></div>
+              <small class="hint">نرخ خودکار: ماشینی ۹۰۰٬۰۰۰ و دستی ۱٬۶۰۰٬۰۰۰ تومان بر مترمربع (شامل بارگیری و حمل نخاله) + ۵٪ عوارض تخریب. مدت تخریب هم به زمان‌بندی اضافه می‌شود.</small>
+            </div>
+          </div>
         </div>
         <label class="check-line">
           <input type="checkbox" id="f-escalate" checked>
@@ -672,6 +700,20 @@ tbody tr.sel td{font-weight:700}
     });
     var total = direct * (1 + sidePct);
 
+    // ---- تخریب و نوسازی (اختیاری)
+    var demoOn = !!inp.demolition;
+    var demoMethod = inp.demoMethod === "manual" ? "manual" : "machine";
+    var DEMO_RATE = { manual: 1600000, machine: 900000 }; // تومان بر مترمربع (تخریب + بارگیری + حمل نخاله)، ۱۴۰۵
+    var demoArea = demoOn ? Math.max(1, Number(inp.demoArea) || totalArea) : 0;
+    var demoRate = Number(inp.demoRate) > 0 ? Number(inp.demoRate) : DEMO_RATE[demoMethod];
+    var demoPermitPct = 0.05;
+    var demoBase = demoOn ? demoArea * demoRate : 0;
+    var demoCost = demoBase * (1 + demoPermitPct);
+    var demoMonths = demoOn ? clamp(Math.ceil(demoArea / 800), 1, 4) : 0;
+
+    // ---- قیمت زمین (اختیاری، به پول امروز)
+    var landPrice = Math.max(0, Number(inp.landPrice) || 0);
+
     // ---- نرخ ماهانه تورم
     var rM = Math.pow(1 + annual / 100, 1 / 12) - 1;
 
@@ -717,9 +759,11 @@ tbody tr.sel td{font-weight:700}
 
     // ---- جدول ماهانه و تورم (کل پروژه)
     var w = monthWeights(duration);
+    if (demoMonths) { var zeros = []; for (var z = 0; z < demoMonths; z++) zeros.push(0); w = zeros.concat(w); }
     var sch = inflateSchedule(total, w, rM);
     var inflated = sch.inflated;
     var premium = inflated - total;
+    var demoInflated = demoCost > 0 ? demoCost * Math.pow(1 + rM, demoMonths / 2) : 0;
 
     // ---- برآورد مرحله‌ای: «تا پایان مرحله‌ی انتخاب‌شده»
     var untilIdx = inp.untilStage == null || inp.untilStage === "" ? STAGES.length - 1
@@ -739,20 +783,21 @@ tbody tr.sel td{font-weight:700}
       isFull: untilIdx === STAGES.length - 1,
       share: untilIdx === STAGES.length - 1 ? 1 : inclShare,
       direct: partDirect,
-      noInflation: partTotal,
-      withInflation: untilIdx === STAGES.length - 1 ? inflated : partInflated,
-      premium: (untilIdx === STAGES.length - 1 ? inflated : partInflated) - partTotal,
+      noInflation: partTotal + demoCost,
+      withInflation: (untilIdx === STAGES.length - 1 ? inflated : partInflated) + demoInflated,
+      premium: ((untilIdx === STAGES.length - 1 ? inflated : partInflated) + demoInflated) - (partTotal + demoCost),
       durationMonths: partDuration,
-      perM2: partTotal / totalArea,
-      perUnit: partTotal / units,
-      remainingToFull: Math.max(0, total - partTotal),
-      remainingWithInflation: Math.max(0, inflated - partInflated)
+      perM2: (partTotal + demoCost) / totalArea,
+      perUnit: (partTotal + demoCost) / units,
+      remainingToFull: Math.max(0, total + demoCost - (partTotal + demoCost)),
+      remainingWithInflation: Math.max(0, inflated + demoInflated - ((untilIdx === STAGES.length - 1 ? inflated : partInflated) + demoInflated))
     };
 
     return {
       inputs: { units: units, floors: floors, totalArea: totalArea, duration: duration,
         province: province, quality: q.label, structure: s.label, type: ty.label,
-        annualInflation: annual, useLiveInflation: !!inp.useLiveInflation, untilStage: untilIdx },
+        annualInflation: annual, useLiveInflation: !!inp.useLiveInflation, untilStage: untilIdx,
+        demolition: demoOn, demoArea: demoArea, demoMethod: demoMethod, landPrice: landPrice },
       factors: {
         baseTable: baseTable, monthsSinceBase: monthsBase, escBase: escBase, baseToday: baseToday,
         quality: q.f, structure: s.f, region: PROVINCES[province], type: ty.f, scale: sf,
@@ -768,6 +813,15 @@ tbody tr.sel td{font-weight:700}
       total: total,
       perUnit: total / units,
       avgUnitArea: totalArea / units,
+      demolition: { on: demoOn, area: demoArea, method: demoMethod, rate: demoRate, permitPct: demoPermitPct,
+        cost: demoCost, months: demoMonths, inflated: demoInflated },
+      land: { price: landPrice },
+      project: {
+        noInflation: total + demoCost + landPrice,
+        withInflation: inflated + demoInflated + landPrice,
+        premium: (inflated + demoInflated) - (total + demoCost),
+        totalMonths: duration + demoMonths
+      },
       stages: stageRows,
       groups: groupRows,
       mixTotals: { material: matTotal, labor: labTotal, equipment: eqTotal },
@@ -787,6 +841,7 @@ tbody tr.sel td{font-weight:700}
   var Engine = {
     FLOOR_TABLE: FLOOR_TABLE, QUALITY: QUALITY, STRUCTURE: STRUCTURE, TYPE: TYPE,
     PROVINCES: PROVINCES, EXTRAS: EXTRAS, SIDE_COSTS: SIDE_COSTS, STAGES: STAGES,
+    DEMO_RATE: { manual: 1600000, machine: 900000 },
     basePerM2: basePerM2, scaleFactor: scaleFactor, monthsSinceBase: monthsSinceBase,
     monthWeights: monthWeights, weightsFor: weightsFor, estimate: estimate
   };
@@ -797,7 +852,7 @@ tbody tr.sel td{font-weight:700}
 </script>
 <script>
 /* بهاسنج — منطق اپ */
-var APP_VERSION = "1.4.2";
+var APP_VERSION = "1.4.3";
 (function () {
   "use strict";
   var E = window.CostEngine;
@@ -836,7 +891,8 @@ var APP_VERSION = "1.4.2";
     structure: "concrete", quality: "standard",
     extras: { elevator: true, parking: true }, sideCosts: { permit: true, engineering: true, insurance: true, contractor: true },
     escalateBase: true, duration: 18, inflMode: "live", annualInflation: 40,
-    untilStage: E.STAGES.length - 1
+    untilStage: E.STAGES.length - 1,
+    landPrice: 0, demolition: false, demoArea: 300, demoMethod: "machine", demoRate: 0
   };
 
   try { var saved = JSON.parse(localStorage.getItem("sazeyar.form") || "null"); if (saved) FORM = Object.assign(FORM, saved); } catch (e) {}
@@ -923,6 +979,24 @@ var APP_VERSION = "1.4.2";
     bindNum("#f-units", "units");
     bindNum("#f-area", "totalArea");
     bindNum("#f-annual", "annualInflation");
+    bindNum("#f-land", "landPrice");
+    bindNum("#f-demoarea", "demoArea");
+    bindNum("#f-demorate", "demoRate");
+
+    // تخریب و نوسازی
+    var demoChk = $("#f-demo");
+    demoChk.checked = !!FORM.demolition;
+    $("#demoBox").hidden = !FORM.demolition;
+    demoChk.onchange = function () { FORM.demolition = demoChk.checked; $("#demoBox").hidden = !FORM.demolition; saveForm(); };
+    [["machine", "ماشینی (بیل مکانیکی)"], ["manual", "دستی"]].forEach(function (pair) {
+      var b = el("button", null, pair[1]); b.type = "button"; b.dataset.v = pair[0];
+      b.classList.toggle("on", b.dataset.v === FORM.demoMethod);
+      b.onclick = function () {
+        FORM.demoMethod = pair[0]; saveForm();
+        $$("#demoSeg button").forEach(function (x) { x.classList.toggle("on", x === b); });
+      };
+      $("#demoSeg").appendChild(b);
+    });
 
     var dur = $("#f-duration");
     dur.value = FORM.duration;
@@ -1002,6 +1076,8 @@ var APP_VERSION = "1.4.2";
       if (!(FORM.totalArea >= 20)) problems.push("زیربنا باید حداقل ۲۰ مترمربع باشد");
       else if (avg < 25) problems.push("میانگین هر واحد کمتر از ۲۵ مترمربع است؛ زیربنا یا تعداد واحد را اصلاح کن");
       else if (avg > 1200) problems.push("میانگین هر واحد بیش از ۱۲۰۰ مترمربع است؛ زیربنا یا تعداد واحد را اصلاح کن");
+      if (!(FORM.landPrice >= 0)) problems.push("قیمت زمین نمی‌تواند منفی باشد");
+      if (FORM.demolition && !(FORM.demoArea >= 1)) problems.push("زیربنای بنای موجود برای تخریب را وارد کن");
       if (problems.length) { err.textContent = problems.join(" · "); return false; }
     }
     if (n === 3) {
@@ -1026,6 +1102,8 @@ var APP_VERSION = "1.4.2";
       escalateBase: FORM.escalateBase,
       useLiveInflation: FORM.inflMode === "live",
       annualInflation: FORM.annualInflation,
+      landPrice: FORM.landPrice,
+      demolition: FORM.demolition, demoArea: FORM.demoArea, demoMethod: FORM.demoMethod, demoRate: FORM.demoRate,
       now: Date.now()
     };
     RESULT = E.estimate(inp, market);
@@ -1141,6 +1219,19 @@ var APP_VERSION = "1.4.2";
     }
     h += '</div>';
 
+    if (r.land.price > 0 || r.demolition.on) {
+      h += '<div class="section-title"><h3>زمین و تخریب</h3><span>خارج از هزینه ساخت</span></div><div class="grid-2">';
+      if (r.demolition.on) h += stat("هزینه تخریب و حمل نخاله", money(r.demolition.cost).v, money(r.demolition.cost).u, "warn",
+        "زیربنا " + faInt(r.demolition.area) + " متر · " + (r.demolition.method === "manual" ? "دستی" : "ماشینی") + " · " + faInt(r.demolition.months) + " ماه · با تورم: " + money(r.demolition.inflated).v);
+      if (r.land.price > 0) h += stat("قیمت زمین", money(r.land.price).v, money(r.land.price).u, "", "به پول امروز، بدون تورم");
+      h += '</div>';
+      h += '<div class="card hero" style="margin-top:10px"><div class="k">جمع کل پروژه (ساخت + تخریب + زمین)</div>' +
+        '<div class="v">' + faNum(r.project.withInflation / 1e9, 2) + ' <small>میلیارد تومان</small></div>' +
+        '<div class="exact">' + faInt(r.project.withInflation) + ' تومان</div>' +
+        '<div class="sub">بدون تورم: ' + money(r.project.noInflation).v + ' ' + money(r.project.noInflation).u +
+        ' · اثر تورم: ' + money(r.project.premium).v + ' ' + money(r.project.premium).u +
+        ' · مدت کل با تخریب: ' + faInt(r.project.totalMonths) + ' ماه</div></div>';
+    }
     if (!p.isFull) {
       h += '<p class="note" style="margin-top:10px">این عدد هزینه‌ی «تا پایان مرحله‌ی انتخاب‌شده» است. مدت این بخش ' +
         faInt(p.durationMonths) + ' ماه از ' + faInt(r.inputs.duration) + ' ماه در نظر گرفته شده و هزینه‌های جانبی (پروانه، نظارت، بیمه، سود پیمانکار) به نسبت همین بخش حساب شده‌اند.</p>';
@@ -1168,7 +1259,7 @@ var APP_VERSION = "1.4.2";
       '<button class="btn primary" type="button" onclick="printReport()">گزارش PDF</button></div>';
 
     h += '<p class="note" style="margin-top:14px">این عدد بر پایه <b>جدول رسمی هزینه ساخت متعارف ۱۴۰۵</b>، ضریب‌های اجرایی و <b>قیمت‌های روز مصالح</b> است؛ ' +
-      'قیمت زمین، خرید وام و تغییرات غیرمنتظره بازار در آن لحاظ نشده است.</p>';
+      'خرید وام و تغییرات غیرمنتظره بازار در آن لحاظ نشده است؛ قیمت زمین و هزینه تخریب فقط اگر خودت وارد کرده باشی در جمع کل آمده‌اند.</p>';
     return h;
   }
 
@@ -1257,6 +1348,12 @@ var APP_VERSION = "1.4.2";
     h += factorRow("جمع بدون تورم", "به پول امروز", money(r.noInflation).v + " " + money(r.noInflation).u);
     h += factorRow("اثر تورم («" + pct(r.effectiveAnnualInflation) + "» سالانه در " + faInt(r.inputs.duration) + " ماه)", "نرخ ماهانه " + pct(r.monthlyRate, 2), money(r.inflationPremium).v + " " + money(r.inflationPremium).u);
     h += factorRow("<b>جمع نهایی با تورم</b>", "مبلغی که در پایان باید بپردازی", "<b>" + money(r.withInflation).v + " " + money(r.withInflation).u + "</b>");
+    if (r.demolition.on) {
+      h += factorRow("تخریب و حمل نخاله", faInt(r.demolition.area) + " متر × " + faInt(r.demolition.rate) + " تومان + " + pct(r.demolition.permitPct * 100, 0) + " عوارض", money(r.demolition.cost).v + " " + money(r.demolition.cost).u);
+      h += factorRow("اثر تورم روی تخریب", faInt(r.demolition.months) + " ماه", money(r.demolition.inflated - r.demolition.cost).v + " " + money(r.demolition.inflated - r.demolition.cost).u);
+    }
+    if (r.land.price > 0) h += factorRow("قیمت زمین", "به پول امروز", money(r.land.price).v + " " + money(r.land.price).u);
+    h += factorRow("<b>جمع کل پروژه</b>", "بدون تورم: " + money(r.project.noInflation).v + " · با تورم: " + money(r.project.withInflation).v + " " + money(r.project.withInflation).u, "<b>" + money(r.project.withInflation).v + " " + money(r.project.withInflation).u + "</b>");
     h += '</div></div>';
 
     h += '<div class="section-title"><h3>جریان پرداخت ماه‌به‌ماه</h3><span>مقدار اسمی هر ماه با تورم</span></div>';

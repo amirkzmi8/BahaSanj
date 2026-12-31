@@ -1,5 +1,5 @@
 /* بهاسنج — منطق اپ */
-var APP_VERSION = "1.4.2";
+var APP_VERSION = "1.4.3";
 (function () {
   "use strict";
   var E = window.CostEngine;
@@ -38,7 +38,8 @@ var APP_VERSION = "1.4.2";
     structure: "concrete", quality: "standard",
     extras: { elevator: true, parking: true }, sideCosts: { permit: true, engineering: true, insurance: true, contractor: true },
     escalateBase: true, duration: 18, inflMode: "live", annualInflation: 40,
-    untilStage: E.STAGES.length - 1
+    untilStage: E.STAGES.length - 1,
+    landPrice: 0, demolition: false, demoArea: 300, demoMethod: "machine", demoRate: 0
   };
 
   try { var saved = JSON.parse(localStorage.getItem("sazeyar.form") || "null"); if (saved) FORM = Object.assign(FORM, saved); } catch (e) {}
@@ -125,6 +126,24 @@ var APP_VERSION = "1.4.2";
     bindNum("#f-units", "units");
     bindNum("#f-area", "totalArea");
     bindNum("#f-annual", "annualInflation");
+    bindNum("#f-land", "landPrice");
+    bindNum("#f-demoarea", "demoArea");
+    bindNum("#f-demorate", "demoRate");
+
+    // تخریب و نوسازی
+    var demoChk = $("#f-demo");
+    demoChk.checked = !!FORM.demolition;
+    $("#demoBox").hidden = !FORM.demolition;
+    demoChk.onchange = function () { FORM.demolition = demoChk.checked; $("#demoBox").hidden = !FORM.demolition; saveForm(); };
+    [["machine", "ماشینی (بیل مکانیکی)"], ["manual", "دستی"]].forEach(function (pair) {
+      var b = el("button", null, pair[1]); b.type = "button"; b.dataset.v = pair[0];
+      b.classList.toggle("on", b.dataset.v === FORM.demoMethod);
+      b.onclick = function () {
+        FORM.demoMethod = pair[0]; saveForm();
+        $$("#demoSeg button").forEach(function (x) { x.classList.toggle("on", x === b); });
+      };
+      $("#demoSeg").appendChild(b);
+    });
 
     var dur = $("#f-duration");
     dur.value = FORM.duration;
@@ -204,6 +223,8 @@ var APP_VERSION = "1.4.2";
       if (!(FORM.totalArea >= 20)) problems.push("زیربنا باید حداقل ۲۰ مترمربع باشد");
       else if (avg < 25) problems.push("میانگین هر واحد کمتر از ۲۵ مترمربع است؛ زیربنا یا تعداد واحد را اصلاح کن");
       else if (avg > 1200) problems.push("میانگین هر واحد بیش از ۱۲۰۰ مترمربع است؛ زیربنا یا تعداد واحد را اصلاح کن");
+      if (!(FORM.landPrice >= 0)) problems.push("قیمت زمین نمی‌تواند منفی باشد");
+      if (FORM.demolition && !(FORM.demoArea >= 1)) problems.push("زیربنای بنای موجود برای تخریب را وارد کن");
       if (problems.length) { err.textContent = problems.join(" · "); return false; }
     }
     if (n === 3) {
@@ -228,6 +249,8 @@ var APP_VERSION = "1.4.2";
       escalateBase: FORM.escalateBase,
       useLiveInflation: FORM.inflMode === "live",
       annualInflation: FORM.annualInflation,
+      landPrice: FORM.landPrice,
+      demolition: FORM.demolition, demoArea: FORM.demoArea, demoMethod: FORM.demoMethod, demoRate: FORM.demoRate,
       now: Date.now()
     };
     RESULT = E.estimate(inp, market);
@@ -343,6 +366,19 @@ var APP_VERSION = "1.4.2";
     }
     h += '</div>';
 
+    if (r.land.price > 0 || r.demolition.on) {
+      h += '<div class="section-title"><h3>زمین و تخریب</h3><span>خارج از هزینه ساخت</span></div><div class="grid-2">';
+      if (r.demolition.on) h += stat("هزینه تخریب و حمل نخاله", money(r.demolition.cost).v, money(r.demolition.cost).u, "warn",
+        "زیربنا " + faInt(r.demolition.area) + " متر · " + (r.demolition.method === "manual" ? "دستی" : "ماشینی") + " · " + faInt(r.demolition.months) + " ماه · با تورم: " + money(r.demolition.inflated).v);
+      if (r.land.price > 0) h += stat("قیمت زمین", money(r.land.price).v, money(r.land.price).u, "", "به پول امروز، بدون تورم");
+      h += '</div>';
+      h += '<div class="card hero" style="margin-top:10px"><div class="k">جمع کل پروژه (ساخت + تخریب + زمین)</div>' +
+        '<div class="v">' + faNum(r.project.withInflation / 1e9, 2) + ' <small>میلیارد تومان</small></div>' +
+        '<div class="exact">' + faInt(r.project.withInflation) + ' تومان</div>' +
+        '<div class="sub">بدون تورم: ' + money(r.project.noInflation).v + ' ' + money(r.project.noInflation).u +
+        ' · اثر تورم: ' + money(r.project.premium).v + ' ' + money(r.project.premium).u +
+        ' · مدت کل با تخریب: ' + faInt(r.project.totalMonths) + ' ماه</div></div>';
+    }
     if (!p.isFull) {
       h += '<p class="note" style="margin-top:10px">این عدد هزینه‌ی «تا پایان مرحله‌ی انتخاب‌شده» است. مدت این بخش ' +
         faInt(p.durationMonths) + ' ماه از ' + faInt(r.inputs.duration) + ' ماه در نظر گرفته شده و هزینه‌های جانبی (پروانه، نظارت، بیمه، سود پیمانکار) به نسبت همین بخش حساب شده‌اند.</p>';
@@ -370,7 +406,7 @@ var APP_VERSION = "1.4.2";
       '<button class="btn primary" type="button" onclick="printReport()">گزارش PDF</button></div>';
 
     h += '<p class="note" style="margin-top:14px">این عدد بر پایه <b>جدول رسمی هزینه ساخت متعارف ۱۴۰۵</b>، ضریب‌های اجرایی و <b>قیمت‌های روز مصالح</b> است؛ ' +
-      'قیمت زمین، خرید وام و تغییرات غیرمنتظره بازار در آن لحاظ نشده است.</p>';
+      'خرید وام و تغییرات غیرمنتظره بازار در آن لحاظ نشده است؛ قیمت زمین و هزینه تخریب فقط اگر خودت وارد کرده باشی در جمع کل آمده‌اند.</p>';
     return h;
   }
 
@@ -459,6 +495,12 @@ var APP_VERSION = "1.4.2";
     h += factorRow("جمع بدون تورم", "به پول امروز", money(r.noInflation).v + " " + money(r.noInflation).u);
     h += factorRow("اثر تورم («" + pct(r.effectiveAnnualInflation) + "» سالانه در " + faInt(r.inputs.duration) + " ماه)", "نرخ ماهانه " + pct(r.monthlyRate, 2), money(r.inflationPremium).v + " " + money(r.inflationPremium).u);
     h += factorRow("<b>جمع نهایی با تورم</b>", "مبلغی که در پایان باید بپردازی", "<b>" + money(r.withInflation).v + " " + money(r.withInflation).u + "</b>");
+    if (r.demolition.on) {
+      h += factorRow("تخریب و حمل نخاله", faInt(r.demolition.area) + " متر × " + faInt(r.demolition.rate) + " تومان + " + pct(r.demolition.permitPct * 100, 0) + " عوارض", money(r.demolition.cost).v + " " + money(r.demolition.cost).u);
+      h += factorRow("اثر تورم روی تخریب", faInt(r.demolition.months) + " ماه", money(r.demolition.inflated - r.demolition.cost).v + " " + money(r.demolition.inflated - r.demolition.cost).u);
+    }
+    if (r.land.price > 0) h += factorRow("قیمت زمین", "به پول امروز", money(r.land.price).v + " " + money(r.land.price).u);
+    h += factorRow("<b>جمع کل پروژه</b>", "بدون تورم: " + money(r.project.noInflation).v + " · با تورم: " + money(r.project.withInflation).v + " " + money(r.project.withInflation).u, "<b>" + money(r.project.withInflation).v + " " + money(r.project.withInflation).u + "</b>");
     h += '</div></div>';
 
     h += '<div class="section-title"><h3>جریان پرداخت ماه‌به‌ماه</h3><span>مقدار اسمی هر ماه با تورم</span></div>';
