@@ -1,3 +1,4 @@
+import os
 # -*- coding: utf-8 -*-
 """ساخت نسخه تک‌فایلی (آفلاین) اپ: dist/bahsanj.html"""
 import base64, io, json, os, re, urllib.request
@@ -22,7 +23,10 @@ app = io.open(os.path.join(WEB, "app.js"), encoding="utf-8").read()
 
 # snapshot of live data, embedded so the offline file still shows prices
 try:
-    snap = json.loads(urllib.request.urlopen("http://localhost:8000/api/data", timeout=20).read().decode())
+    try:
+        snap = json.loads(urllib.request.urlopen("http://localhost:8000/api/data", timeout=20).read().decode())
+    except Exception:
+        snap = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "web", "data.json"), encoding="utf-8"))
 except Exception as e:  # noqa
     snap = {}
     print("snapshot failed:", e)

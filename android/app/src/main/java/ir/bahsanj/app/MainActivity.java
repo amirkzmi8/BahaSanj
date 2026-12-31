@@ -1,11 +1,16 @@
 package ir.bahsanj.app;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.KeyEvent;
+import android.print.PrintAttributes;
+import android.print.PrintDocumentAdapter;
+import android.print.PrintManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -51,12 +56,33 @@ public class MainActivity extends Activity {
         });
         web.setWebChromeClient(new WebChromeClient());
 
+        // پل چاپ: window.AndroidPrint.print() → پنجره‌ی چاپ اندروید (Save as PDF)
+        web.addJavascriptInterface(new PrintBridge(), "AndroidPrint");
+
         setContentView(web);
 
         if (savedInstanceState != null) {
             web.restoreState(savedInstanceState);
         } else {
             web.loadUrl(START_URL);
+        }
+    }
+
+    private class PrintBridge {
+        @JavascriptInterface
+        public void print() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        PrintManager pm = (PrintManager) getSystemService(Context.PRINT_SERVICE);
+                        String job = "BahaSanj";
+                        PrintDocumentAdapter adapter = web.createPrintDocumentAdapter(job);
+                        pm.print(job, adapter, new PrintAttributes.Builder().build());
+                    } catch (Exception ignored) {
+                    }
+                }
+            });
         }
     }
 

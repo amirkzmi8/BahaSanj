@@ -1,5 +1,5 @@
 /* بهاسنج — منطق اپ */
-var APP_VERSION = "1.4.1";
+var APP_VERSION = "1.4.2";
 (function () {
   "use strict";
   var E = window.CostEngine;
@@ -249,6 +249,16 @@ var APP_VERSION = "1.4.1";
   }
 
   /* ---------- data ---------- */
+  /* چاپ / خروجی PDF: در اپ اندروید از پل بومی استفاده می‌کند، در مرورگر از چاپ خود مرورگر */
+  function printReport() {
+    if (window.AndroidPrint && typeof window.AndroidPrint.print === "function") {
+      window.AndroidPrint.print();
+      return;
+    }
+    window.print();
+  }
+  window.printReport = printReport;
+
   function fetchJSON(url) {
     return fetch(url, { cache: "no-store" }).then(function (r) {
       if (!r.ok) throw new Error("HTTP " + r.status);
@@ -357,7 +367,7 @@ var APP_VERSION = "1.4.1";
     h += '<div class="section-title"><h3>قدم بعدی</h3></div>';
     h += '<div class="pane-actions" style="margin-top:0">' +
       '<button class="btn ghost" type="button" onclick="__setMode(\'detail\')">مشاهده جزئیات گسترده</button>' +
-      '<button class="btn primary" type="button" onclick="window.print()">گزارش PDF</button></div>';
+      '<button class="btn primary" type="button" onclick="printReport()">گزارش PDF</button></div>';
 
     h += '<p class="note" style="margin-top:14px">این عدد بر پایه <b>جدول رسمی هزینه ساخت متعارف ۱۴۰۵</b>، ضریب‌های اجرایی و <b>قیمت‌های روز مصالح</b> است؛ ' +
       'قیمت زمین، خرید وام و تغییرات غیرمنتظره بازار در آن لحاظ نشده است.</p>';
@@ -665,7 +675,7 @@ var APP_VERSION = "1.4.1";
   $("#nextBtn").onclick = function () { if (validateStep(STEP)) goStep(STEP + 1); };
   $("#prevBtn").onclick = function () { goStep(STEP - 1); };
   $("#calcForm").onsubmit = function (e) { e.preventDefault(); runEstimate(); };
-  $("#printBtn").onclick = function () { window.print(); };
+  $("#printBtn").onclick = printReport;
   $$("#detailSeg button").forEach(function (b) {
     b.onclick = function () { MODE = b.dataset.mode; renderResult(); if (MODE === "detail") window.scrollTo(0, 0); };
   });
