@@ -1,5 +1,5 @@
 /* بهاسنج — منطق اپ */
-var APP_VERSION = "1.4.3";
+var APP_VERSION = "1.4.4";
 (function () {
   "use strict";
   var E = window.CostEngine;

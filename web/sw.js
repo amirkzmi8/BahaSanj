@@ -1,4 +1,4 @@
-const CACHE = "bahsanj-v7";
+const CACHE = "bahsanj-v8";
 const SHELL = ["./", "./index.html", "./style.css", "./app.js", "./engine.js", "./manifest.json",
   "./fonts/Vazirmatn-Regular.ttf", "./fonts/Vazirmatn-Bold.ttf", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/logo.svg", "./icons/apple-touch-icon.png", "./data.json"];
 self.addEventListener("install", e => {

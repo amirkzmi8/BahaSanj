@@ -496,7 +496,6 @@ tbody tr.sel td{font-weight:700}
   </button>
 </nav>
 
-<script>window.__SNAPSHOT = {"materials": {"indicators": [{"key": "cement_bag", "title": "سیمان تیپ ۲ — کیسه ۵۰ کیلو", "unit": "کیسه", "cat": "cement", "median": 309000, "min": 143500.0, "max": 426000.0, "n": 64, "updated": "۱۰ دی ۱۴۰۵"}, {"key": "cement_bulk", "title": "سیمان تیپ ۲ — فله", "unit": "تن", "cat": "cement", "median": 5083500, "min": 2886000.0, "max": 7834000.0, "n": 48, "updated": "۱۰ دی ۱۴۰۵"}, {"key": "rebar_a3", "title": "میلگرد آجدار A3", "unit": "کیلوگرم", "cat": "rebar", "median": 118874, "min": 115005, "max": 130999, "n": 6, "updated": "۱۰ دی ۱۴۰۵ · ۰۹:۰۰", "source": "ahan-sazeh.ir", "note": "میانه نرخ کارخانه‌ها + ۱۰٪ ارزش افزوده، سایز ۱۴ تا ۲۵"}, {"key": "brick_hollow", "title": "آجر رسی / نما", "unit": "عدد", "cat": "brick", "median": 12500, "min": 2300.0, "max": 71500.0, "n": 21, "updated": "۱۰ دی ۱۴۰۵"}, {"key": "block_cement", "title": "بلوک سیمانی", "unit": "عدد", "cat": "block", "median": 31700, "min": 11500.0, "max": 43200.0, "n": 19, "updated": "۱۰ دی ۱۴۰۵"}, {"key": "gypsum_bag", "title": "گچ سفیدکاری — کیسه ۲۵ کیلو", "unit": "کیسه", "cat": "gypsum", "median": 117000, "min": 61000.0, "max": 150000.0, "n": 21, "updated": "۱۰ دی ۱۴۰۵"}], "categories": {"cement": {"title": "سیمان", "updated": "۱۰ دی ۱۴۰۵", "count": 138, "url": "https://khanedade.ir/materials/cement"}, "rebar": {"title": "میلگرد", "updated": "۲۸ مهر ۱۴۰۵", "count": 12, "url": "https://khanedade.ir/materials/rebar"}, "brick": {"title": "آجر", "updated": "۱۰ دی ۱۴۰۵", "count": 33, "url": "https://khanedade.ir/materials/brick"}, "block": {"title": "بلوک", "updated": "۱۰ دی ۱۴۰۵", "count": 58, "url": "https://khanedade.ir/materials/block"}, "gypsum": {"title": "گچ", "updated": "۱۰ دی ۱۴۰۵", "count": 75, "url": "https://khanedade.ir/materials/gypsum"}}, "fetched_at": 1798708409.5713437, "source": "khanedade.ir", "stale": false}, "inflation": {"annual": 83.4, "point": 94.0, "monthly": 6.3, "month_label": "آذر", "source_url": "https://www.aryanews.com/fa/News/120261229175555598/%D9%85%DB%8C%D8%B2%D8%A7%D9%86-%D8%AA%D9%88%D8%B1%D9%85-%D8%A2%D8%B0%D8%B1%D9%85%D8%A7%D9%87-%D8%A7%D8%B9%D9%84%D8%A7%D9%85-%D8%B4%D8%AF", "fetched_at": 1798710031.9108098, "fallback": false}, "index": 1.0292, "index_detail": [{"key": "cement_bag", "ratio": 1.0, "since": 1798705932.372573}, {"key": "cement_bulk", "ratio": 1.0, "since": 1798705932.3741715}, {"key": "rebar_a3", "ratio": 1.1887, "since": 1798705932.3741899}, {"key": "brick_hollow", "ratio": 1.0, "since": 1798705932.3741999}, {"key": "block_cement", "ratio": 1.0, "since": 1798705932.3742185}, {"key": "gypsum_bag", "ratio": 1.0, "since": 1798705932.3742278}], "server_time": 1798711048.8401456, "cache_age_sec": 2630, "auto": {"enabled": true, "interval_hours": 3.0, "last": 1798710919.1797426, "next": 1798721719.1797426, "runs": 1, "nightly": "03:10", "mode": "static"}, "offline_snapshot": true};</script>
 <script>
 /* بهاسنج — موتور برآورد هزینه ساخت (خالص، بدون وابستگی) */
 (function (root) {
@@ -852,7 +851,7 @@ tbody tr.sel td{font-weight:700}
 </script>
 <script>
 /* بهاسنج — منطق اپ */
-var APP_VERSION = "1.4.3";
+var APP_VERSION = "1.4.4";
 (function () {
   "use strict";
   var E = window.CostEngine;
@@ -1508,7 +1507,7 @@ var APP_VERSION = "1.4.3";
     var box = $("#aboutBody"); if (!box) return;
     var h = "";
     h += '<div class="card hero" style="padding:22px">' +
-      '<img class="about-logo" src="icons/logo.svg" alt="نشان بهاسنج" width="52" height="52">' +
+      '<img class="about-logo" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsPSLYqNmH2KfYs9mG2KwiPgogIDxwYXRoIGQ9Ik03IDI3IEwzMiA5IEw1NyAyNyIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMEU3QzY2IiBzdHJva2Utd2lkdGg9IjQuNiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+CiAgPGcgZmlsbD0iIzBFN0M2NiI+CiAgICA8cmVjdCB4PSIxMyIgeT0iMjQiIHdpZHRoPSI4IiBoZWlnaHQ9IjMwIiByeD0iMi42Ii8+CiAgICA8cmVjdCB4PSIyOCIgeT0iMzIiIHdpZHRoPSI4IiBoZWlnaHQ9IjIyIiByeD0iMi42Ii8+CiAgICA8cmVjdCB4PSI0MyIgeT0iNDAiIHdpZHRoPSI4IiBoZWlnaHQ9IjE0IiByeD0iMi42Ii8+CiAgPC9nPgo8L3N2Zz4K" alt="نشان بهاسنج" width="52" height="52">' +
       '<div class="k">گروه سازنده</div>' +
       '<div class="v" style="font-size:30px">رونیا سازه</div>' +
       '<div class="sub">طراحی و توسعه‌ی ابزارهای کاربردی برای صنعت ساختمان</div></div>';

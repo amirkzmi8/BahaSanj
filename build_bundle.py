@@ -32,13 +32,16 @@ except Exception as e:  # noqa
     print("snapshot failed:", e)
 snap["offline_snapshot"] = True
 
-html = html.replace('<link rel="stylesheet" href="style.css">', "<style>\n%s\n</style>" % css)
+import re as _re
+html = _re.sub(r'<link rel="stylesheet" href="style\.css[^"]*">', lambda m: "<style>\n%s\n</style>" % css, html)
+html = _re.sub(r'<script src="engine\.js[^"]*"></script>', lambda m: "<script>\n%s\n</script>" % engine, html)
+html = _re.sub(r'<script src="app\.js[^"]*"></script>', lambda m: "<script>\n%s\n</script>" % app, html)
 html = re.sub(r'<link rel="manifest"[^>]*>', "", html)
 html = re.sub(r'<link rel="icon"[^>]*>|<link rel="apple-touch-icon"[^>]*>', "", html)
 html = html.replace('src="icons/logo.svg"', 'src="%s"' % b64(os.path.join(WEB, "icons/logo.svg"), "image/svg+xml"))
 html = html.replace('<script src="engine.js"></script>',
                     "<script>window.__SNAPSHOT = %s;</script>\n<script>\n%s\n</script>" % (json.dumps(snap, ensure_ascii=False), engine))
-html = html.replace('<script src="app.js"></script>', "<script>\n%s\n</script>" % app)
+
 # service worker is meaningless for a local file
 html = re.sub(r"<script>\s*if \(\"serviceWorker\".*?</script>", "", html, flags=re.S)
 
