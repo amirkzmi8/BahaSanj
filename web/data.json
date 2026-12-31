@@ -102,7 +102,7 @@
     "url": "https://khanedade.ir/materials/gypsum"
    }
   },
-  "fetched_at": 1798717945.6937735,
+  "fetched_at": 1798718661.4705966,
   "source": "khanedade.ir + ahan-sazeh.ir",
   "stale": false,
   "errors": null
@@ -114,18 +114,18 @@
   "month_label": "آذر",
   "source_url": "https://www.aryanews.com/fa/News/120261229175555598/%D9%85%DB%8C%D8%B2%D8%A7%D9%86-%D8%AA%D9%88%D8%B1%D9%85-%D8%A2%D8%B0%D8%B1%D9%85%D8%A7%D9%87-%D8%A7%D8%B9%D9%84%D8%A7%D9%85-%D8%B4%D8%AF",
   "fallback": false,
-  "fetched_at": 1798717955.6113346
+  "fetched_at": 1798718676.3143167
  },
  "index": 1.0292,
  "index_detail": [],
- "server_time": 1798717945.6937735,
+ "server_time": 1798718661.4705966,
  "cache_age_sec": 0,
  "auto": {
   "enabled": true,
   "interval_hours": 3,
-  "last": 1798717945.6937735,
-  "next": 1798728745.6937735,
-  "runs": 5,
+  "last": 1798718661.4705966,
+  "next": 1798729461.4705966,
+  "runs": 6,
   "nightly": "03:10",
   "mode": "static"
  }
