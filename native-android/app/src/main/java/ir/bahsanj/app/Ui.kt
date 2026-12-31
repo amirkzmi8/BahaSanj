@@ -44,7 +44,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.addPathNodes
+import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -93,7 +93,16 @@ private val FaFamily = FontFamily(
     Font(R.font.vazirmatn_bold, FontWeight.Bold)
 )
 
-val AppTypography = Typography(defaultFontFamily = FaFamily)
+val AppTypography = Typography(
+    bodyLarge = TextStyle(fontFamily = FaFamily),
+    bodyMedium = TextStyle(fontFamily = FaFamily),
+    bodySmall = TextStyle(fontFamily = FaFamily),
+    labelLarge = TextStyle(fontFamily = FaFamily),
+    labelMedium = TextStyle(fontFamily = FaFamily),
+    labelSmall = TextStyle(fontFamily = FaFamily),
+    titleMedium = TextStyle(fontFamily = FaFamily),
+    titleLarge = TextStyle(fontFamily = FaFamily)
+)
 
 // ----------------------------------------------------------------- format (همان قالب‌بندی app.js)
 
@@ -131,7 +140,7 @@ private fun strokeIcon(name: String, vararg paths: String): ImageVector {
     val b = Builder(name, 24.dp, 24.dp, 24f, 24f)
     paths.forEach { d ->
         b.addPath(
-            pathData = d.addPathNodes(),
+            pathData = PathParser().parsePathString(d).toNodes(),
             fill = null,
             stroke = SolidColor(Color.Black),
             strokeLineWidth = 1.7f,
@@ -168,6 +177,7 @@ fun Txt(
         text = text,
         modifier = modifier,
         color = color,
+        fontFamily = FaFamily,
         fontSize = size.sp,
         fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
         textAlign = align,
