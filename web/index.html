@@ -69,6 +69,11 @@
           <input id="f-area" name="totalArea" type="number" inputmode="numeric" min="20" max="200000" value="400">
           <small class="hint" id="areaHint"></small>
         </div>
+        <div class="field">
+          <label for="f-land">قیمت زمین <span>(تومان، اختیاری)</span></label>
+          <input id="f-land" name="landPrice" type="number" inputmode="numeric" min="0" step="1000000" value="0" placeholder="مثلاً ۵۰۰۰۰۰۰۰۰۰">
+          <small class="hint">کل قیمت زمین به پول امروز. اگر نمی‌خواهی زمین در برآورد بیاید، صفر بگذار.</small>
+        </div>
         <div class="error" id="err1" role="alert"></div>
       </fieldset>
 
@@ -88,6 +93,29 @@
         <div class="field">
           <label>هزینه‌های جانبی</label>
           <ul class="switch-list" id="sideBox"></ul>
+        </div>
+        <div class="field">
+          <label class="check-line">
+            <input type="checkbox" id="f-demo">
+            <span>پروژه تخریب و نوسازی است <small class="muted">(هزینه تخریب اضافه می‌شود)</small></span>
+          </label>
+          <div id="demoBox" hidden>
+            <div class="row-2">
+              <div class="field">
+                <label for="f-demoarea">زیربنای بناى موجود <span>(مترمربع)</span></label>
+                <input id="f-demoarea" type="number" inputmode="numeric" min="1" max="200000" value="300">
+              </div>
+              <div class="field">
+                <label for="f-demorate">نرخ تخریب هر متر <span>(تومان)</span></label>
+                <input id="f-demorate" type="number" inputmode="numeric" min="0" step="10000" value="0" placeholder="خودکار">
+              </div>
+            </div>
+            <div class="field">
+              <label>روش تخریب</label>
+              <div class="seg" id="demoSeg"></div>
+              <small class="hint">نرخ خودکار: ماشینی ۹۰۰٬۰۰۰ و دستی ۱٬۶۰۰٬۰۰۰ تومان بر مترمربع (شامل بارگیری و حمل نخاله) + ۵٪ عوارض تخریب. مدت تخریب هم به زمان‌بندی اضافه می‌شود.</small>
+            </div>
+          </div>
         </div>
         <label class="check-line">
           <input type="checkbox" id="f-escalate" checked>

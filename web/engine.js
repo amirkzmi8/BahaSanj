@@ -200,6 +200,20 @@
     });
     var total = direct * (1 + sidePct);
 
+    // ---- تخریب و نوسازی (اختیاری)
+    var demoOn = !!inp.demolition;
+    var demoMethod = inp.demoMethod === "manual" ? "manual" : "machine";
+    var DEMO_RATE = { manual: 1600000, machine: 900000 }; // تومان بر مترمربع (تخریب + بارگیری + حمل نخاله)، ۱۴۰۵
+    var demoArea = demoOn ? Math.max(1, Number(inp.demoArea) || totalArea) : 0;
+    var demoRate = Number(inp.demoRate) > 0 ? Number(inp.demoRate) : DEMO_RATE[demoMethod];
+    var demoPermitPct = 0.05;
+    var demoBase = demoOn ? demoArea * demoRate : 0;
+    var demoCost = demoBase * (1 + demoPermitPct);
+    var demoMonths = demoOn ? clamp(Math.ceil(demoArea / 800), 1, 4) : 0;
+
+    // ---- قیمت زمین (اختیاری، به پول امروز)
+    var landPrice = Math.max(0, Number(inp.landPrice) || 0);
+
     // ---- نرخ ماهانه تورم
     var rM = Math.pow(1 + annual / 100, 1 / 12) - 1;
 
@@ -245,9 +259,11 @@
 
     // ---- جدول ماهانه و تورم (کل پروژه)
     var w = monthWeights(duration);
+    if (demoMonths) { var zeros = []; for (var z = 0; z < demoMonths; z++) zeros.push(0); w = zeros.concat(w); }
     var sch = inflateSchedule(total, w, rM);
     var inflated = sch.inflated;
     var premium = inflated - total;
+    var demoInflated = demoCost > 0 ? demoCost * Math.pow(1 + rM, demoMonths / 2) : 0;
 
     // ---- برآورد مرحله‌ای: «تا پایان مرحله‌ی انتخاب‌شده»
     var untilIdx = inp.untilStage == null || inp.untilStage === "" ? STAGES.length - 1
@@ -267,20 +283,21 @@
       isFull: untilIdx === STAGES.length - 1,
       share: untilIdx === STAGES.length - 1 ? 1 : inclShare,
       direct: partDirect,
-      noInflation: partTotal,
-      withInflation: untilIdx === STAGES.length - 1 ? inflated : partInflated,
-      premium: (untilIdx === STAGES.length - 1 ? inflated : partInflated) - partTotal,
+      noInflation: partTotal + demoCost,
+      withInflation: (untilIdx === STAGES.length - 1 ? inflated : partInflated) + demoInflated,
+      premium: ((untilIdx === STAGES.length - 1 ? inflated : partInflated) + demoInflated) - (partTotal + demoCost),
       durationMonths: partDuration,
-      perM2: partTotal / totalArea,
-      perUnit: partTotal / units,
-      remainingToFull: Math.max(0, total - partTotal),
-      remainingWithInflation: Math.max(0, inflated - partInflated)
+      perM2: (partTotal + demoCost) / totalArea,
+      perUnit: (partTotal + demoCost) / units,
+      remainingToFull: Math.max(0, total + demoCost - (partTotal + demoCost)),
+      remainingWithInflation: Math.max(0, inflated + demoInflated - ((untilIdx === STAGES.length - 1 ? inflated : partInflated) + demoInflated))
     };
 
     return {
       inputs: { units: units, floors: floors, totalArea: totalArea, duration: duration,
         province: province, quality: q.label, structure: s.label, type: ty.label,
-        annualInflation: annual, useLiveInflation: !!inp.useLiveInflation, untilStage: untilIdx },
+        annualInflation: annual, useLiveInflation: !!inp.useLiveInflation, untilStage: untilIdx,
+        demolition: demoOn, demoArea: demoArea, demoMethod: demoMethod, landPrice: landPrice },
       factors: {
         baseTable: baseTable, monthsSinceBase: monthsBase, escBase: escBase, baseToday: baseToday,
         quality: q.f, structure: s.f, region: PROVINCES[province], type: ty.f, scale: sf,
@@ -296,6 +313,15 @@
       total: total,
       perUnit: total / units,
       avgUnitArea: totalArea / units,
+      demolition: { on: demoOn, area: demoArea, method: demoMethod, rate: demoRate, permitPct: demoPermitPct,
+        cost: demoCost, months: demoMonths, inflated: demoInflated },
+      land: { price: landPrice },
+      project: {
+        noInflation: total + demoCost + landPrice,
+        withInflation: inflated + demoInflated + landPrice,
+        premium: (inflated + demoInflated) - (total + demoCost),
+        totalMonths: duration + demoMonths
+      },
       stages: stageRows,
       groups: groupRows,
       mixTotals: { material: matTotal, labor: labTotal, equipment: eqTotal },
@@ -315,6 +341,7 @@
   var Engine = {
     FLOOR_TABLE: FLOOR_TABLE, QUALITY: QUALITY, STRUCTURE: STRUCTURE, TYPE: TYPE,
     PROVINCES: PROVINCES, EXTRAS: EXTRAS, SIDE_COSTS: SIDE_COSTS, STAGES: STAGES,
+    DEMO_RATE: { manual: 1600000, machine: 900000 },
     basePerM2: basePerM2, scaleFactor: scaleFactor, monthsSinceBase: monthsSinceBase,
     monthWeights: monthWeights, weightsFor: weightsFor, estimate: estimate
   };
