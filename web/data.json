@@ -2,28 +2,6 @@
  "materials": {
   "indicators": [
    {
-    "key": "cement_bag",
-    "title": "سیمان تیپ ۲ — کیسه ۵۰ کیلو",
-    "unit": "کیسه",
-    "cat": "cement",
-    "median": 309000,
-    "min": 143500.0,
-    "max": 426000.0,
-    "n": 64,
-    "updated": "۱۰ دی ۱۴۰۵"
-   },
-   {
-    "key": "cement_bulk",
-    "title": "سیمان تیپ ۲ — فله",
-    "unit": "تن",
-    "cat": "cement",
-    "median": 5083500,
-    "min": 2886000.0,
-    "max": 7834000.0,
-    "n": 48,
-    "updated": "۱۰ دی ۱۴۰۵"
-   },
-   {
     "key": "rebar_a3",
     "title": "میلگرد آجدار A3",
     "unit": "کیلوگرم",
@@ -32,7 +10,7 @@
     "min": 115005,
     "max": 130999,
     "n": 6,
-    "updated": "۱۰ دی ۱۴۰۵ · ۱۱:۵۵",
+    "updated": "۱۰ دی ۱۴۰۵ · ۱۳:۰۵",
     "source": "ahan-sazeh.ir",
     "note": "میانه نرخ کارخانه‌ها + ۱۰٪ ارزش افزوده، سایز ۱۴ تا ۲۵"
    },
@@ -71,12 +49,6 @@
    }
   ],
   "categories": {
-   "cement": {
-    "title": "سیمان",
-    "updated": "۱۰ دی ۱۴۰۵",
-    "count": 138,
-    "url": "https://khanedade.ir/materials/cement"
-   },
    "rebar": {
     "title": "میلگرد",
     "updated": "۲۸ مهر ۱۴۰۵",
@@ -102,10 +74,12 @@
     "url": "https://khanedade.ir/materials/gypsum"
    }
   },
-  "fetched_at": 1798719823.1463387,
+  "fetched_at": 1798723904.028016,
   "source": "khanedade.ir + ahan-sazeh.ir",
   "stale": false,
-  "errors": null
+  "errors": {
+   "cement": "<urlopen error _ssl.c:994: The handshake operation timed out>"
+  }
  },
  "inflation": {
   "annual": 83.4,
@@ -114,18 +88,18 @@
   "month_label": "آذر",
   "source_url": "https://www.aryanews.com/fa/News/120261229175555598/%D9%85%DB%8C%D8%B2%D8%A7%D9%86-%D8%AA%D9%88%D8%B1%D9%85-%D8%A2%D8%B0%D8%B1%D9%85%D8%A7%D9%87-%D8%A7%D8%B9%D9%84%D8%A7%D9%85-%D8%B4%D8%AF",
   "fallback": false,
-  "fetched_at": 1798719839.9900463
+  "fetched_at": 1798723942.2587895
  },
  "index": 1.0292,
  "index_detail": [],
- "server_time": 1798719823.1463387,
+ "server_time": 1798723904.028016,
  "cache_age_sec": 0,
  "auto": {
   "enabled": true,
   "interval_hours": 3,
-  "last": 1798719823.1463387,
-  "next": 1798730623.1463387,
-  "runs": 8,
+  "last": 1798723904.028016,
+  "next": 1798734704.028016,
+  "runs": 9,
   "nightly": "03:10",
   "mode": "static"
  }
