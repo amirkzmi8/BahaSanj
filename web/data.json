@@ -32,7 +32,7 @@
     "min": 115005,
     "max": 130999,
     "n": 6,
-    "updated": "۱۰ دی ۱۴۰۵ · ۰۹:۰۰",
+    "updated": "۱۰ دی ۱۴۰۵ · ۱۰:۰۵",
     "source": "ahan-sazeh.ir",
     "note": "میانه نرخ کارخانه‌ها + ۱۰٪ ارزش افزوده، سایز ۱۴ تا ۲۵"
    },
@@ -56,17 +56,6 @@
     "min": 11500.0,
     "max": 43200.0,
     "n": 19,
-    "updated": "۱۰ دی ۱۴۰۵"
-   },
-   {
-    "key": "gypsum_bag",
-    "title": "گچ سفیدکاری — کیسه ۲۵ کیلو",
-    "unit": "کیسه",
-    "cat": "gypsum",
-    "median": 117000,
-    "min": 61000.0,
-    "max": 150000.0,
-    "n": 21,
     "updated": "۱۰ دی ۱۴۰۵"
    }
   ],
@@ -94,17 +83,14 @@
     "updated": "۱۰ دی ۱۴۰۵",
     "count": 58,
     "url": "https://khanedade.ir/materials/block"
-   },
-   "gypsum": {
-    "title": "گچ",
-    "updated": "۱۰ دی ۱۴۰۵",
-    "count": 75,
-    "url": "https://khanedade.ir/materials/gypsum"
    }
   },
-  "fetched_at": 1798708409.5713437,
-  "source": "khanedade.ir",
-  "stale": false
+  "fetched_at": 1798712774.08654,
+  "source": "khanedade.ir + ahan-sazeh.ir",
+  "stale": false,
+  "errors": {
+   "gypsum": "<urlopen error _ssl.c:994: The handshake operation timed out>"
+  }
  },
  "inflation": {
   "annual": 83.4,
@@ -112,50 +98,19 @@
   "monthly": 6.3,
   "month_label": "آذر",
   "source_url": "https://www.aryanews.com/fa/News/120261229175555598/%D9%85%DB%8C%D8%B2%D8%A7%D9%86-%D8%AA%D9%88%D8%B1%D9%85-%D8%A2%D8%B0%D8%B1%D9%85%D8%A7%D9%87-%D8%A7%D8%B9%D9%84%D8%A7%D9%85-%D8%B4%D8%AF",
-  "fetched_at": 1798710031.9108098,
-  "fallback": false
+  "fallback": false,
+  "fetched_at": 1798712809.0730202
  },
  "index": 1.0292,
- "index_detail": [
-  {
-   "key": "cement_bag",
-   "ratio": 1.0,
-   "since": 1798705932.372573
-  },
-  {
-   "key": "cement_bulk",
-   "ratio": 1.0,
-   "since": 1798705932.3741715
-  },
-  {
-   "key": "rebar_a3",
-   "ratio": 1.1887,
-   "since": 1798705932.3741899
-  },
-  {
-   "key": "brick_hollow",
-   "ratio": 1.0,
-   "since": 1798705932.3741999
-  },
-  {
-   "key": "block_cement",
-   "ratio": 1.0,
-   "since": 1798705932.3742185
-  },
-  {
-   "key": "gypsum_bag",
-   "ratio": 1.0,
-   "since": 1798705932.3742278
-  }
- ],
- "server_time": 1798711048.8401456,
- "cache_age_sec": 2630,
+ "index_detail": [],
+ "server_time": 1798712774.08654,
+ "cache_age_sec": 0,
  "auto": {
   "enabled": true,
-  "interval_hours": 3.0,
-  "last": 1798710919.1797426,
-  "next": 1798721719.1797426,
-  "runs": 1,
+  "interval_hours": 3,
+  "last": 1798712774.08654,
+  "next": 1798723574.08654,
+  "runs": 2,
   "nightly": "03:10",
   "mode": "static"
  }
