@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>بهاسنج | برآورد هزینه ساخت</title>
+<meta name="theme-color" content="#0E7C66">
+<meta name="description" content="برآورد هوشمند هزینه ساخت‌وساز بر پایه قیمت‌های روز و نرخ تورم">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <img class="brand-mark" src="icons/logo.svg" alt="" width="34" height="34">
+    <div>
+      <strong>بهاسنج</strong>
+      <small>برآورد هزینه ساخت</small>
+    </div>
+  </div>
+  <button class="live-chip" id="liveChip" type="button" title="به‌روزرسانی قیمت‌ها">
+    <span class="dot"></span><span id="liveText">در حال دریافت…</span>
+  </button>
+</header>
+
+<main id="app">
+
+  <!-- ═══════════ محاسبه ═══════════ -->
+  <section class="view" id="view-calc">
+    <div class="intro">
+      <h1>هزینه ساخت پروژه‌ات را دقیق برآورد کن</h1>
+      <p>مشخصات پروژه را وارد کن؛ بر پایه جدول رسمی هزینه ساخت ۱۴۰۵، قیمت‌های زنده مصالح و نرخ تورم، عدد را با و بدون تورم می‌بینی.</p>
+    </div>
+
+    <div class="stepper" id="stepper" role="tablist" aria-label="مراحل">
+      <button class="step active" data-step="1" type="button"><b>۱</b><span>پروژه</span></button>
+      <button class="step" data-step="2" type="button"><b>۲</b><span>ساخت</span></button>
+      <button class="step" data-step="3" type="button"><b>۳</b><span>زمان و تورم</span></button>
+      <div class="step-bar"><i id="stepBar"></i></div>
+    </div>
+
+    <form id="calcForm" novalidate>
+
+      <fieldset class="pane" data-pane="1">
+        <div class="field">
+          <label for="f-type">کاربری پروژه</label>
+          <select id="f-type" name="type"></select>
+        </div>
+        <div class="field">
+          <label for="f-province">استان</label>
+          <select id="f-province" name="province"></select>
+          <small class="hint" id="provinceHint"></small>
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label for="f-floors">تعداد طبقات</label>
+            <input id="f-floors" name="floors" type="number" inputmode="numeric" min="1" max="40" value="5">
+          </div>
+          <div class="field">
+            <label for="f-units">تعداد واحدها</label>
+            <input id="f-units" name="units" type="number" inputmode="numeric" min="1" max="300" value="4">
+          </div>
+        </div>
+        <div class="field">
+          <label for="f-area">زیربنای کل ناخالص <span>(مترمربع)</span></label>
+          <input id="f-area" name="totalArea" type="number" inputmode="numeric" min="20" max="200000" value="400">
+          <small class="hint" id="areaHint"></small>
+        </div>
+        <div class="error" id="err1" role="alert"></div>
+      </fieldset>
+
+      <fieldset class="pane" data-pane="2" hidden>
+        <div class="field">
+          <label>نوع سازه</label>
+          <div class="seg" id="structureSeg"></div>
+        </div>
+        <div class="field">
+          <label>کیفیت ساخت</label>
+          <div class="seg" id="qualitySeg"></div>
+        </div>
+        <div class="field">
+          <label>امکانات و آپشن‌ها <span class="muted">(قابل انتخاب چندگانه)</span></label>
+          <div class="chips" id="extrasBox"></div>
+        </div>
+        <div class="field">
+          <label>هزینه‌های جانبی</label>
+          <ul class="switch-list" id="sideBox"></ul>
+        </div>
+        <label class="check-line">
+          <input type="checkbox" id="f-escalate" checked>
+          <span>تعدیل قیمت پایه از مهر ۱۴۰۵ تا امروز <small class="muted" id="escalateHint"></small></span>
+        </label>
+        <div class="error" id="err2" role="alert"></div>
+      </fieldset>
+
+      <fieldset class="pane" data-pane="3" hidden>
+        <div class="field">
+          <label for="f-duration">مدت اجرای پروژه <span>(ماه)</span></label>
+          <div class="slider-row">
+            <input id="f-duration" name="duration" type="range" min="3" max="60" step="1" value="18">
+            <output id="durationOut">۱۸ ماه</output>
+          </div>
+        </div>
+        <div class="field">
+          <label for="f-until">قصد داری تا کدام مرحله پیش بروی؟</label>
+          <select id="f-until" name="untilStage"></select>
+          <small class="hint" id="untilHint"></small>
+        </div>
+        <div class="field">
+          <label>نرخ تورم</label>
+          <div class="seg" id="inflSeg"></div>
+          <small class="hint" id="inflHint"></small>
+        </div>
+        <div class="field" id="manualInflField" hidden>
+          <label for="f-annual">تورم سالانه فرضی <span>(٪)</span></label>
+          <input id="f-annual" name="annualInflation" type="number" inputmode="decimal" min="0" max="300" step="0.5" placeholder="مثلاً ۴۰">
+        </div>
+        <div class="error" id="err3" role="alert"></div>
+      </fieldset>
+
+      <div class="pane-actions">
+        <button type="button" class="btn ghost" id="prevBtn" hidden>مرحله قبل</button>
+        <button type="button" class="btn primary" id="nextBtn">مرحله بعد</button>
+        <button type="submit" class="btn primary" id="submitBtn" hidden>محاسبه برآورد</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- ═══════════ برآورد ═══════════ -->
+  <section class="view" id="view-result" hidden>
+    <div class="result-head">
+      <div>
+        <h2>برآورد پروژه</h2>
+        <p class="muted" id="resultSub"></p>
+      </div>
+      <button class="btn ghost sm" id="printBtn" type="button">دریافت گزارش / PDF</button>
+    </div>
+
+    <div class="seg wide" id="detailSeg">
+      <button type="button" class="on" data-mode="summary">خلاصه</button>
+      <button type="button" data-mode="detail">گسترده</button>
+    </div>
+
+    <div id="resultBody"></div>
+  </section>
+
+  <!-- ═══════════ قیمت‌ها ═══════════ -->
+  <section class="view" id="view-prices" hidden>
+    <div class="result-head">
+      <div>
+        <h2>قیمت‌های زنده</h2>
+        <p class="muted">مصالح پایه و شاخص تورم، مستقیم از منابع آنلاین</p>
+      </div>
+      <button class="btn ghost sm" id="refreshBtn" type="button">به‌روزرسانی</button>
+    </div>
+    <div id="pricesBody"></div>
+  </section>
+
+  <!-- ═══════════ درباره ما ═══════════ -->
+  <section class="view" id="view-about" hidden>
+    <h2>درباره بهاسنج</h2>
+    <div id="aboutBody"></div>
+  </section>
+
+  <!-- ═══════════ راهنما ═══════════ -->
+  <section class="view" id="view-guide" hidden>
+    <h2>چطور محاسبه می‌شود؟</h2>
+    <div id="guideBody"></div>
+  </section>
+</main>
+
+<nav class="tabbar" aria-label="ناوبری">
+  <button data-view="calc" class="on" type="button">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+    <span>محاسبه</span>
+  </button>
+  <button data-view="result" type="button">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-7-4-7 4V3z"/></svg>
+    <span>برآورد</span>
+  </button>
+  <button data-view="prices" type="button">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>
+    <span>قیمت‌ها</span>
+  </button>
+  <button data-view="guide" type="button">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 115 0c0 2-2.5 2-2.5 4M12 17.5v.01"/></svg>
+    <span>راهنما</span>
+  </button>
+  <button data-view="about" type="button">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M16.5 11.2a3 3 0 100-6M18 20c0-2.4-.8-4.2-2.2-5.3"/></svg>
+    <span>درباره</span>
+  </button>
+</nav>
+
+<script src="engine.js"></script>
+<script src="app.js"></script>
+<script>
+if ("serviceWorker" in navigator) window.addEventListener("load", function(){navigator.serviceWorker.register("sw.js").catch(function(){});});
+</script>
+</body>
+</html>
