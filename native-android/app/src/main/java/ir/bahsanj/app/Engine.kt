@@ -8,9 +8,9 @@ import kotlin.math.min
 import kotlin.math.pow
 
 /*
- * ترجمه‌ی مستقیم web/engine.js به Kotlin.
- * هر تغییر در موتور باید در هر دو نسخه اعمال شود و نتایج با test_engine.js مقایسه شوند.
- * واحد مبالغ: تومان، مگر اینکه نام متغیر صراحتاً میلیون باشد.
+ * ترجمه‌ی مستقیم web/engine.js به Kotlin. نام فیلدها هم با نسخه‌ی وب یکی است.
+ * واحد مبالغ تومان است، مگر اینکه نام فیلد صراحتاً میلیون باشد.
+ * هر تغییر در موتور باید در هر دو نسخه اعمال شود و با EngineTest مقایسه شود.
  */
 
 data class Choice(val key: String, val label: String, val factor: Double)
@@ -37,7 +37,7 @@ data class ProjectInput(
     val useLiveInflation: Boolean = true,
     val annualInflation: Double = 0.0,
     val escalateBase: Boolean = true,
-    val extras: Set<String> = emptySet(),
+    val extras: Map<String, Boolean> = emptyMap(),
     val sideCosts: Map<String, Boolean> = emptyMap(),
     val nowMs: Long = System.currentTimeMillis(),
     val untilStage: Int? = null,
@@ -51,52 +51,97 @@ data class ProjectInput(
 data class Market(val annual: Double, val monthly: Double)
 
 data class ScheduleRow(val month: Int, val base: Double, val factor: Double, val inflated: Double, val cumInflated: Double)
+
 data class StageRow(
-    val stage: Stage,
+    val idx: Int,
+    val label: String,
+    val group: String,
+    val share: Double,
+    val start: Double,
+    val end: Double,
+    val monthStart: Int,
+    val monthEnd: Int,
     val amount: Double,
     val material: Double,
     val labor: Double,
     val equipment: Double,
+    val cumShare: Double,
+    val cumMonths: Int,
     val cumTotal: Double,
-    val cumInflated: Double,
-    val monthStart: Int,
-    val monthEnd: Int
+    val cumInflated: Double
 )
+
 data class GroupRow(val group: String, val share: Double, val amount: Double)
+data class ExtraRow(val key: String, val label: String, val pct: Double, val amount: Double)
+data class SideRow(val key: String, val label: String, val pct: Double, val amount: Double)
+
+data class Factors(
+    val baseTable: Double,
+    val monthsSinceBase: Double,
+    val escBase: Double,
+    val baseToday: Double,
+    val quality: Double,
+    val structure: Double,
+    val region: Double,
+    val type: Double,
+    val scale: Double,
+    val extrasPct: Double,
+    val sidePct: Double
+)
+
+data class Demolition(
+    val on: Boolean,
+    val area: Double,
+    val method: String,
+    val rate: Double,
+    val permitPct: Double,
+    val cost: Double,
+    val months: Int,
+    val inflated: Double
+)
+
+data class ProjectTotals(val noInflation: Double, val withInflation: Double, val premium: Double, val totalMonths: Int)
+
 data class Partial(
+    val untilIdx: Int,
     val label: String,
+    val group: String,
     val isFull: Boolean,
+    val share: Double,
+    val direct: Double,
     val noInflation: Double,
     val withInflation: Double,
     val premium: Double,
     val durationMonths: Int,
     val perM2: Double,
-    val perUnit: Double
+    val perUnit: Double,
+    val remainingToFull: Double,
+    val remainingWithInflation: Double
 )
 
 data class Estimate(
     val units: Int,
     val totalArea: Double,
     val duration: Int,
-    val baseToday: Double,
+    val annualInflation: Double,
+    val monthlyRate: Double,
+    val factors: Factors,
     val scaleSavingPct: Double,
     val perM2Core: Double,
     val perM2: Double,
+    val perM2BaseTable: Double,
     val direct: Double,
-    val extras: List<Pair<String, Double>>,
-    val side: List<Pair<String, Double>>,
+    val extras: List<ExtraRow>,
+    val side: List<SideRow>,
     val total: Double,
+    val perUnit: Double,
     val withInflation: Double,
     val inflationPremium: Double,
     val inflationPct: Double,
-    val monthlyRate: Double,
     val perM2WithInflation: Double,
-    val demoCost: Double,
-    val demoMonths: Int,
-    val demoInflated: Double,
+    val demolition: Demolition,
     val landPrice: Double,
-    val projectNoInflation: Double,
-    val projectWithInflation: Double,
+    val project: ProjectTotals,
     val rangeLow: Double,
     val rangeHigh: Double,
     val stages: List<StageRow>,
@@ -121,9 +166,9 @@ object Engine {
         Choice("luxury", "لوکس", 1.45)
     )
     val STRUCTURE = listOf(
-        Choice("concrete", "بتن‌آرمه (قاب خمشی)", 1.0),
-        Choice("steel", "اسکلت فلزی", 0.97),
-        Choice("masonry", "بنایی / باربر", 0.90)
+        Choice("concrete", "بتن‌آرمه", 1.0),
+        Choice("steel", "فلزی", 0.97),
+        Choice("masonry", "بنایی", 0.90)
     )
     val TYPE = listOf(
         Choice("residential", "مسکونی", 1.0),
@@ -172,7 +217,6 @@ object Engine {
         Stage("siteworks", "پایانی", "محوطه‌سازی، نظافت و تحویل", 0.045, 0.86, 1.00, doubleArrayOf(0.40, 0.45, 0.15))
     )
 
-    // سهم‌ها نرمال می‌شوند تا جمعشان دقیقاً ۱ شود
     val STAGES: List<Stage> = run {
         val s = RAW_STAGES.sumOf { it.share }
         RAW_STAGES.map { it.copy(share = it.share / s) }
@@ -180,23 +224,15 @@ object Engine {
 
     private val DEMO_RATE = mapOf("manual" to 1_600_000.0, "machine" to 900_000.0)
 
-    // ---------------------------------------------------------------- helpers
-
-    /** گرد کردن مثل Math.round در JS (نیمه‌ها به سمت بالا) */
     private fun jsRound(x: Double): Double = floor(x + 0.5)
-
     private fun clamp(x: Double, a: Double, b: Double): Double = max(a, min(b, x))
 
     fun basePerM2(floorsIn: Int): Double {
         val floors = clamp(floorsIn.toDouble(), 1.0, 40.0)
         val first = FLOOR_TABLE.first()
-        if (floors <= first.first) {
-            return max(30.0, first.second - (first.first - floors) * 1.3)
-        }
+        if (floors <= first.first) return max(30.0, first.second - (first.first - floors) * 1.3)
         val last = FLOOR_TABLE.last()
-        if (floors >= last.first) {
-            return last.second + min(floors - last.first, 10.0) * 2.6
-        }
+        if (floors >= last.first) return last.second + min(floors - last.first, 10.0) * 2.6
         for (i in 1 until FLOOR_TABLE.size) {
             val a = FLOOR_TABLE[i - 1]
             val b = FLOOR_TABLE[i]
@@ -213,8 +249,7 @@ object Engine {
         val totalArea = max(1.0, totalAreaIn)
         val avg = totalArea / units
         val nEff = units * (avg / 100.0).pow(0.35)
-        val f = 0.84 + 0.16 * nEff.pow(-0.45)
-        return clamp(f, 0.84, 1.06)
+        return clamp(0.84 + 0.16 * nEff.pow(-0.45), 0.84, 1.06)
     }
 
     fun monthsSinceBase(nowMs: Long): Double =
@@ -244,7 +279,7 @@ object Engine {
 
     fun monthWeights(durationMonths: Int): DoubleArray = weightsFor(STAGES, durationMonths)
 
-    /** جریان پرداخت ماهانه با تورم مرکب ماهانه rM */
+    /** جریان پرداخت ماهانه با تورم مرکب ماهانه rM. مقدار دوم جمع با تورم است. */
     private fun inflateSchedule(total: Double, weights: DoubleArray, rM: Double): Pair<List<ScheduleRow>, Double> {
         var cum = 0.0
         var inflated = 0.0
@@ -267,8 +302,6 @@ object Engine {
         return rows to inflated
     }
 
-    // ---------------------------------------------------------------- main
-
     fun estimate(inp: ProjectInput, market: Market): Estimate {
         val units = max(1, inp.units)
         val floors = clamp(inp.floors.toDouble(), 1.0, 40.0).toInt()
@@ -290,61 +323,63 @@ object Engine {
         val baseToday = baseTable * escBase
 
         val sf = scaleFactor(units, totalArea)
-        var extrasPct = 0.0
-        val extrasChosen = EXTRAS.filter { inp.extras.contains(it.key) }
-        extrasChosen.forEach { extrasPct += it.pct }
+        val extrasChosen = EXTRAS.filter { inp.extras[it.key] == true }
+        val extrasPct = extrasChosen.sumOf { it.pct }
 
         val perM2Core = baseToday * q.factor * s.factor * region * ty.factor * sf
         val perM2 = perM2Core * (1 + extrasPct)
         val direct = perM2 * totalArea * 1e6
         val extrasRows = extrasChosen.map {
-            it.key to baseToday * q.factor * s.factor * region * ty.factor * sf * it.pct * totalArea * 1e6
+            ExtraRow(it.key, it.label, it.pct, perM2Core * it.pct * totalArea * 1e6)
         }
 
-        var sidePct = 0.0
         val sideChosen = SIDE_COSTS.filter { inp.sideCosts[it.key] != false }
-        sideChosen.forEach { sidePct += it.pct }
-        val sideRows = sideChosen.map { it.key to direct * it.pct }
+        val sidePct = sideChosen.sumOf { it.pct }
+        val sideRows = sideChosen.map { SideRow(it.key, it.label, it.pct, direct * it.pct) }
         val total = direct * (1 + sidePct)
 
-        // تخریب
         val demoOn = inp.demolition
         val demoMethod = if (inp.demoMethod == "manual") "manual" else "machine"
         val demoArea = if (demoOn) max(1.0, if (inp.demoArea > 0) inp.demoArea else totalArea) else 0.0
         val demoRate = if (inp.demoRate > 0) inp.demoRate else DEMO_RATE.getValue(demoMethod)
-        val demoBase = demoArea * demoRate
-        val demoCost = demoBase * 1.05
+        val demoPermitPct = 0.05
+        val demoCost = demoArea * demoRate * (1 + demoPermitPct)
         val demoMonths = if (demoOn) clamp(ceil(demoArea / 800.0), 1.0, 4.0).toInt() else 0
 
         val landPrice = max(0.0, inp.landPrice)
         val rM = (1 + annual / 100.0).pow(1.0 / 12.0) - 1
 
-        // مرحله‌ها
         var cumShare = 0.0
-        val stageRows = STAGES.map { st ->
+        val stageRows = STAGES.mapIndexed { idx, st ->
             cumShare += st.share
             val amount = direct * st.share
             val mEnd = max(1, jsRound(st.end * duration).toInt())
-            val idx = STAGES.indexOf(st)
             val cumTotal = direct * cumShare * (1 + sidePct)
             val cumInfl = inflateSchedule(cumTotal, weightsFor(STAGES.subList(0, idx + 1), mEnd), rM).second
             StageRow(
-                stage = st,
+                idx = idx,
+                label = st.label,
+                group = st.group,
+                share = st.share,
+                start = st.start,
+                end = st.end,
+                monthStart = max(1, jsRound(st.start * duration).toInt() + 1),
+                monthEnd = max(1, jsRound(st.end * duration).toInt()),
                 amount = amount,
                 material = amount * st.mix[0],
                 labor = amount * st.mix[1],
                 equipment = amount * st.mix[2],
+                cumShare = cumShare,
+                cumMonths = mEnd,
                 cumTotal = cumTotal,
-                cumInflated = cumInfl,
-                monthStart = max(1, jsRound(st.start * duration).toInt() + 1),
-                monthEnd = max(1, jsRound(st.end * duration).toInt())
+                cumInflated = cumInfl
             )
         }
 
         val groups = LinkedHashMap<String, GroupRow>()
         stageRows.forEach { r ->
-            val g = groups[r.stage.group] ?: GroupRow(r.stage.group, 0.0, 0.0)
-            groups[r.stage.group] = GroupRow(g.group, g.share + r.stage.share, g.amount + r.amount)
+            val g = groups[r.group] ?: GroupRow(r.group, 0.0, 0.0)
+            groups[r.group] = GroupRow(g.group, g.share + r.share, g.amount + r.amount)
         }
 
         val mixMaterial = stageRows.sumOf { it.material }
@@ -352,14 +387,11 @@ object Engine {
         val mixEquipment = stageRows.sumOf { it.equipment }
 
         var w = monthWeights(duration)
-        if (demoMonths > 0) {
-            w = DoubleArray(demoMonths) { 0.0 } + w
-        }
+        if (demoMonths > 0) w = DoubleArray(demoMonths) { 0.0 } + w
         val (schedule, inflated) = inflateSchedule(total, w, rM)
         val premium = inflated - total
         val demoInflated = if (demoCost > 0) demoCost * (1 + rM).pow(demoMonths / 2.0) else 0.0
 
-        // برآورد تا یک مرحله
         val untilIdx = inp.untilStage?.let { clamp(it.toDouble(), 0.0, (STAGES.size - 1).toDouble()).toInt() }
             ?: (STAGES.size - 1)
         val incl = STAGES.subList(0, untilIdx + 1)
@@ -369,42 +401,65 @@ object Engine {
         val partDuration = max(1, jsRound(STAGES[untilIdx].end * duration).toInt())
         val partInflated = inflateSchedule(partTotal, weightsFor(incl, partDuration), rM).second
         val isFull = untilIdx == STAGES.size - 1
-        val withInfl = (if (isFull) inflated else partInflated) + demoInflated
-        val noInfl = partTotal + demoCost
+        val partWith = (if (isFull) inflated else partInflated) + demoInflated
+        val partNo = partTotal + demoCost
         val partial = Partial(
+            untilIdx = untilIdx,
             label = STAGES[untilIdx].label,
+            group = STAGES[untilIdx].group,
             isFull = isFull,
-            noInflation = noInfl,
-            withInflation = withInfl,
-            premium = withInfl - noInfl,
+            share = if (isFull) 1.0 else inclShare,
+            direct = partDirect,
+            noInflation = partNo,
+            withInflation = partWith,
+            premium = partWith - partNo,
             durationMonths = partDuration,
-            perM2 = noInfl / totalArea,
-            perUnit = noInfl / units
+            perM2 = partNo / totalArea,
+            perUnit = partNo / units,
+            remainingToFull = max(0.0, total + demoCost - partNo),
+            remainingWithInflation = max(0.0, inflated + demoInflated - partWith)
         )
 
         return Estimate(
             units = units,
             totalArea = totalArea,
             duration = duration,
-            baseToday = baseToday,
+            annualInflation = annual,
+            monthlyRate = rM * 100,
+            factors = Factors(
+                baseTable = baseTable,
+                monthsSinceBase = monthsBase,
+                escBase = escBase,
+                baseToday = baseToday,
+                quality = q.factor,
+                structure = s.factor,
+                region = region,
+                type = ty.factor,
+                scale = sf,
+                extrasPct = extrasPct,
+                sidePct = sidePct
+            ),
             scaleSavingPct = (1 - sf) * 100,
             perM2Core = perM2Core * 1e6,
             perM2 = perM2 * 1e6,
+            perM2BaseTable = baseTable * 1e6,
             direct = direct,
             extras = extrasRows,
             side = sideRows,
             total = total,
+            perUnit = total / units,
             withInflation = inflated,
             inflationPremium = premium,
             inflationPct = if (total > 0) premium / total * 100 else 0.0,
-            monthlyRate = rM * 100,
             perM2WithInflation = inflated / totalArea,
-            demoCost = demoCost,
-            demoMonths = demoMonths,
-            demoInflated = demoInflated,
+            demolition = Demolition(demoOn, demoArea, demoMethod, demoRate, demoPermitPct, demoCost, demoMonths, demoInflated),
             landPrice = landPrice,
-            projectNoInflation = total + demoCost + landPrice,
-            projectWithInflation = inflated + demoInflated + landPrice,
+            project = ProjectTotals(
+                noInflation = total + demoCost + landPrice,
+                withInflation = inflated + demoInflated + landPrice,
+                premium = (inflated + demoInflated) - (total + demoCost),
+                totalMonths = duration + demoMonths
+            ),
             rangeLow = total * 0.88,
             rangeHigh = total * 1.15,
             stages = stageRows,
