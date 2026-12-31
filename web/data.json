@@ -32,7 +32,7 @@
     "min": 115005,
     "max": 130999,
     "n": 6,
-    "updated": "۱۰ دی ۱۴۰۵ · ۱۰:۰۵",
+    "updated": "۱۰ دی ۱۴۰۵ · ۱۰:۲۵",
     "source": "ahan-sazeh.ir",
     "note": "میانه نرخ کارخانه‌ها + ۱۰٪ ارزش افزوده، سایز ۱۴ تا ۲۵"
    },
@@ -56,6 +56,17 @@
     "min": 11500.0,
     "max": 43200.0,
     "n": 19,
+    "updated": "۱۰ دی ۱۴۰۵"
+   },
+   {
+    "key": "gypsum_bag",
+    "title": "گچ سفیدکاری — کیسه ۲۵ کیلو",
+    "unit": "کیسه",
+    "cat": "gypsum",
+    "median": 117000,
+    "min": 61000.0,
+    "max": 150000.0,
+    "n": 21,
     "updated": "۱۰ دی ۱۴۰۵"
    }
   ],
@@ -83,14 +94,18 @@
     "updated": "۱۰ دی ۱۴۰۵",
     "count": 58,
     "url": "https://khanedade.ir/materials/block"
+   },
+   "gypsum": {
+    "title": "گچ",
+    "updated": "۱۰ دی ۱۴۰۵",
+    "count": 75,
+    "url": "https://khanedade.ir/materials/gypsum"
    }
   },
-  "fetched_at": 1798712774.08654,
+  "fetched_at": 1798713640.8061533,
   "source": "khanedade.ir + ahan-sazeh.ir",
   "stale": false,
-  "errors": {
-   "gypsum": "<urlopen error _ssl.c:994: The handshake operation timed out>"
-  }
+  "errors": null
  },
  "inflation": {
   "annual": 83.4,
@@ -99,18 +114,18 @@
   "month_label": "آذر",
   "source_url": "https://www.aryanews.com/fa/News/120261229175555598/%D9%85%DB%8C%D8%B2%D8%A7%D9%86-%D8%AA%D9%88%D8%B1%D9%85-%D8%A2%D8%B0%D8%B1%D9%85%D8%A7%D9%87-%D8%A7%D8%B9%D9%84%D8%A7%D9%85-%D8%B4%D8%AF",
   "fallback": false,
-  "fetched_at": 1798712809.0730202
+  "fetched_at": 1798713650.590198
  },
  "index": 1.0292,
  "index_detail": [],
- "server_time": 1798712774.08654,
+ "server_time": 1798713640.8061533,
  "cache_age_sec": 0,
  "auto": {
   "enabled": true,
   "interval_hours": 3,
-  "last": 1798712774.08654,
-  "next": 1798723574.08654,
-  "runs": 2,
+  "last": 1798713640.8061533,
+  "next": 1798724440.8061533,
+  "runs": 3,
   "nightly": "03:10",
   "mode": "static"
  }
