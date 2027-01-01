@@ -72,10 +72,13 @@ object DataRepository {
     }
 
     private fun fetch(): String {
-        val conn = URL(DATA_URL).openConnection() as HttpURLConnection
+        // پارامتر زمانی و بدون کش: GitHub Pages نسخه‌ی قدیمی را نگه نمی‌دارد
+        val conn = URL("$DATA_URL?t=${System.currentTimeMillis()}").openConnection() as HttpURLConnection
         conn.connectTimeout = 10_000
         conn.readTimeout = 15_000
+        conn.useCaches = false
         conn.setRequestProperty("Accept", "application/json")
+        conn.setRequestProperty("Cache-Control", "no-cache")
         try {
             if (conn.responseCode != 200) error("HTTP ${conn.responseCode}")
             return conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }

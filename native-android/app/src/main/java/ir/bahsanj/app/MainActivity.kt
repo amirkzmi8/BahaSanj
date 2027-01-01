@@ -119,6 +119,8 @@ fun validateStep(f: FormState, step: Int): String? = when (step) {
         when {
             d == null || d < 3 || d > 60 -> "مدت ساخت باید بین ۳ تا ۶۰ ماه باشد."
             !f.liveInfl && (m == null || m < 0 || m > 300) -> "نرخ تورم دستی باید بین ۰ تا ۳۰۰ درصد باشد."
+            normNum(f.landPrice)?.let { it < 0 } == true -> "قیمت زمین نمی‌تواند منفی باشد."
+            f.demolition && (normNum(f.demoArea) ?: 0.0) < 1 -> "زیربنای بنای موجود برای تخریب را وارد کن."
             else -> null
         }
     }
@@ -168,11 +170,19 @@ fun App() {
     var step by remember { mutableStateOf(0) }
     var err by remember { mutableStateOf<String?>(null) }
     var result by remember { mutableStateOf<Estimate?>(null) }
+    var notice by remember { mutableStateOf<String?>(null) }
 
     fun refresh() {
         loading = true
+        notice = null
         scope.launch {
-            snap = withContext(Dispatchers.IO) { DataRepository.load(ctx) }
+            val loaded = withContext(Dispatchers.IO) { DataRepository.load(ctx) }
+            snap = loaded
+            notice = when (loaded.source) {
+                Source.ONLINE -> "قیمت‌ها با موفقیت به‌روز شد."
+                Source.CACHED -> "اتصال به اینترنت برقرار نشد؛ آخرین داده‌ی ذخیره‌شده نمایش داده می‌شود."
+                Source.BUNDLED -> "اتصال به اینترنت برقرار نشد؛ داده‌ی داخلی برنامه نمایش داده می‌شود."
+            }
             loading = false
         }
     }
@@ -214,7 +224,7 @@ fun App() {
                     } else {
                         ResultTab(result!!, s)
                     }
-                    2 -> if (s == null) Loading() else PricesTab(s, loading) { refresh() }
+                    2 -> if (s == null) Loading() else PricesTab(s, loading, notice) { refresh() }
                     3 -> GuideTab()
                     4 -> AboutTab()
                 }
@@ -392,18 +402,28 @@ fun CalcTab(
             Spacer(Modifier.height(12.dp))
             FieldLabel("قیمت زمین (تومان، اختیاری)")
             Spacer(Modifier.height(6.dp))
-            NumberField(form.landPrice, { form.landPrice = it })
+            NumberField(form.landPrice, { form.landPrice = it }, placeholder = "مثلاً ۵۰۰۰۰۰۰۰۰۰")
+            Spacer(Modifier.height(6.dp))
+            Hint("کل قیمت زمین به پول امروز. اگر نمی‌خواهی زمین در برآورد بیاید، صفر بگذار.")
             Spacer(Modifier.height(12.dp))
             SwitchList {
-                SwitchRow("تخریب ساختمان قدیمی", null, form.demolition) { form.demolition = it }
+                SwitchRow("پروژه تخریب و نوسازی است (هزینه تخریب اضافه می‌شود)", null, form.demolition) { form.demolition = it }
             }
             if (form.demolition) {
                 Spacer(Modifier.height(8.dp))
+                FieldLabel("روش تخریب")
+                Spacer(Modifier.height(6.dp))
                 Seg(listOf("machine" to "ماشین‌آلات", "manual" to "دستی"), form.demoMethod, { form.demoMethod = it })
-                Spacer(Modifier.height(8.dp))
-                FieldLabel("متراژ تخریب (متر مربع)")
+                Spacer(Modifier.height(10.dp))
+                FieldLabel("زیربنای بنای موجود (متر مربع)")
                 Spacer(Modifier.height(6.dp))
                 NumberField(form.demoArea, { form.demoArea = it })
+                Spacer(Modifier.height(10.dp))
+                FieldLabel("نرخ تخریب هر متر (تومان)")
+                Spacer(Modifier.height(6.dp))
+                NumberField(form.demoRate, { form.demoRate = it }, placeholder = "خودکار")
+                Spacer(Modifier.height(6.dp))
+                Hint("نرخ خودکار: ماشینی ۹۰۰٬۰۰۰ و دستی ۱٬۶۰۰٬۰۰۰ تومان بر مترمربع (شامل بارگیری و حمل نخاله) + ۵٪ عوارض تخریب. مدت تخریب هم به زمان‌بندی اضافه می‌شود.")
             }
         }
     }
@@ -589,20 +609,38 @@ fun ResultTab(r: Estimate, snap: Snapshot) {
         }
     }
 
-    if (r.demolition.on || r.landPrice > 0) {
-        SectionTitle("موارد خارج از ساخت")
-        Card {
-            Column {
-                if (r.demolition.on) {
-                    FactorRow(
-                        "تخریب (${if (r.demolition.method == "manual") "دستی" else "ماشین‌آلات"})",
-                        "${faInt(r.demolition.area)} متر مربع · ${faInt(r.demolition.months.toDouble())} ماه",
-                        moneyText(r.demolition.cost)
-                    )
-                    if (r.landPrice > 0) Divider()
-                }
-                if (r.landPrice > 0) FactorRow("قیمت زمین", null, moneyText(r.landPrice))
+    SectionTitle("زمین و تخریب", "خارج از هزینه ساخت")
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Stat(
+            "هزینه تخریب و حمل نخاله",
+            if (r.demolition.on) moneyText(r.demolition.cost) else "—",
+            tone = if (r.demolition.on) "warn" else "",
+            sub = if (r.demolition.on) "${faInt(r.demolition.area)} متر · ${faInt(r.demolition.months.toDouble())} ماه" else "تخریب وارد نشده",
+            modifier = Modifier.weight(1f)
+        )
+        Stat(
+            "قیمت زمین",
+            if (r.landPrice > 0) moneyText(r.landPrice) else "—",
+            sub = if (r.landPrice > 0) "به پول امروز، بدون تورم" else "زمین وارد نشده",
+            modifier = Modifier.weight(1f)
+        )
+    }
+    Spacer(Modifier.height(10.dp))
+    Card {
+        Column {
+            if (r.demolition.on) {
+                FactorRow("تخریب و حمل نخاله", "${faInt(r.demolition.area)} متر × ${faInt(r.demolition.rate)} تومان + ${pct(r.demolition.permitPct * 100, 0)} عوارض", moneyText(r.demolition.cost))
+                Divider()
+                FactorRow("اثر تورم روی تخریب", "${faInt(r.demolition.months.toDouble())} ماه", moneyText(r.demolition.inflated - r.demolition.cost))
+                Divider()
             }
+            if (r.landPrice > 0) {
+                FactorRow("قیمت زمین", "به پول امروز", moneyText(r.landPrice))
+                Divider()
+            }
+            FactorRow("جمع کل پروژه (ساخت + تخریب + زمین)", "مدت کل با تخریب: ${faInt(r.project.totalMonths.toDouble())} ماه", moneyText(r.project.noInflation), mult = true)
+            Divider()
+            FactorRow("جمع کل با تورم", null, moneyText(r.project.withInflation))
         }
     }
 
@@ -615,7 +653,7 @@ fun ResultTab(r: Estimate, snap: Snapshot) {
 // ----------------------------------------------------------------- تب قیمت‌ها
 
 @Composable
-fun PricesTab(snap: Snapshot, loading: Boolean, onRefresh: () -> Unit) {
+fun PricesTab(snap: Snapshot, loading: Boolean, notice: String?, onRefresh: () -> Unit) {
     Spacer(Modifier.height(10.dp))
     val src = when (snap.source) {
         Source.ONLINE -> "به‌روز (آنلاین)"
@@ -663,10 +701,14 @@ fun PricesTab(snap: Snapshot, loading: Boolean, onRefresh: () -> Unit) {
     Spacer(Modifier.height(12.dp))
     Btn(
         text = if (loading) "در حال به‌روزرسانی…" else "به‌روزرسانی قیمت‌ها",
-        primary = false,
+        primary = true,
         onClick = { if (!loading) onRefresh() },
         modifier = Modifier.fillMaxWidth()
     )
+    if (notice != null) {
+        Spacer(Modifier.height(10.dp))
+        Note(notice)
+    }
 }
 
 // ----------------------------------------------------------------- تب راهنما
