@@ -39,6 +39,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -50,11 +53,13 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
             MaterialTheme(
                 colorScheme = lightColorScheme(background = Paper, surface = Surface, primary = Accent),
                 typography = AppTypography
             ) {
                 App()
+            }
             }
         }
     }
@@ -157,6 +162,22 @@ fun runEstimate(f: FormState, snap: Snapshot): Estimate {
 
 private val TABS = listOf("محاسبه", "برآورد", "قیمت‌ها", "راهنما", "درباره")
 private val TAB_ICONS = listOf(IconCalc, IconResult, IconPrices, IconGuide, IconAbout)
+/** ریز کارهای هر مرحله (به ترتیب STAGES در Engine). مبلغ مرحله بین این ریز کارها به‌طور مساوی تقسیم می‌شود. */
+private val STAGE_ITEMS: List<List<String>> = listOf(
+    listOf("استقرار دفتر، انبار و سرویس‌های موقت (آب و برق)", "حصارکشی و تابلوی کارگاه", "داربست و ماشین‌آلات اولیه", "نقشه‌برداری و تعیین محورها"),
+    listOf("نقشه‌برداری گودبرداری و خط‌کشی", "گودبرداری با بیل‌مکانیکی", "حمل و دفع خاک و نخاله", "خاک‌ریزی و تراکم", "پایدارسازی جداره (شمع یا دیوار حائل)", "زهکشی و آب‌بندی موقت"),
+    listOf("آرماتوربندی پی و کلاف‌ها", "قالب‌بندی پی", "بتن مگر و عایق رطوبتی زیر پی", "بتن‌ریزی پی و ترازکشی", "شناژ و کلاف‌های پی"),
+    listOf("قالب‌بندی ستون‌ها و تیرها", "آرماتوربندی ستون و تیر", "بتن‌ریزی ستون و تیر", "قالب و آرماتور سقف", "بتن‌ریزی سقف و پمپ‌کاری", "باز کردن قالب و عمل‌آوری بتن"),
+    listOf("دیوارچینی بلوک یا آجر", "کلاف‌بندی و جرزها", "عایق‌کاری رطوبتی و حرارتی", "اجرای بام و شیب‌بندی", "آب‌روها و پشت‌بام"),
+    listOf("لوله‌کشی آب سرد و گرم", "فاضلاب و دفع آب", "کانال‌کشی هوا و تهویه", "رادیاتور یا فنکوئل و کلکتور", "آزمایش فشار و شستشوی لوله"),
+    listOf("کابل‌کشی و لوله‌گذاری برق", "تابلو برق اصلی و فرعی", "نقاط روشنایی و پریز", "ارت و حفاظت برق", "آیفون و اعلام حریق (در صورت نیاز)"),
+    listOf("اندود سیمانی دیوارها", "گچ‌کاری سقف و دیوار", "سفیدکاری و پوتی", "گوشه‌سازی و بندکشی", "زیرسازی کف برای کاشی"),
+    listOf("کاشی و سرامیک کف", "کاشی دیوار حمام و آشپزخانه", "سنگ‌کاری نما یا پله", "کف‌پوش و بندکشی", "کاشی روشویی و سرویس بهداشتی"),
+    listOf("کار نمای ساختمان (سنگ، کامپوزیت یا آجر)", "نصب درب‌های ورودی و داخلی", "نصب پنجره و شیشه", "نرده و راه‌پله", "کارهای آهنگری و فلزات"),
+    listOf("آستری و پوشش اولیه دیوارها", "رنگ‌آمیزی داخلی", "رنگ‌آمیزی نما و فلزات", "رنگ سقف و کارهای تزئینی"),
+    listOf("محوطه‌سازی و زیرسازی حیاط", "کف‌سازی پیاده‌رو و پارکینگ", "نظافت نهایی کارگاه", "تست و تحویل تأسیسات", "تحویل پروژه و اسناد پایان کار")
+)
+
 private val STEP_LABELS = listOf("پروژه", "ساخت", "زمان و تورم")
 
 @Composable
@@ -535,6 +556,48 @@ fun ResultTab(r: Estimate, snap: Snapshot) {
         )
     }
 
+    Hero(
+        label = "جمع کل پروژه (ساخت + تخریب + زمین)",
+        value = money(r.project.withInflation).let { "${it.first} ${it.second}" },
+        exact = "دقیق: ${faInt(r.project.withInflation)} تومان",
+        sub = "بدون تورم: ${moneyText(r.project.noInflation)} · اثر تورم: ${moneyText(r.project.premium)} · مدت کل: ${faInt(r.project.totalMonths.toDouble())} ماه"
+    )
+    Spacer(Modifier.height(10.dp))
+    SectionTitle("زمین و تخریب", "خارج از هزینه ساخت")
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Stat(
+            "هزینه تخریب و حمل نخاله",
+            if (r.demolition.on) moneyText(r.demolition.cost) else "—",
+            tone = if (r.demolition.on) "warn" else "",
+            sub = if (r.demolition.on) "${faInt(r.demolition.area)} متر · ${faInt(r.demolition.months.toDouble())} ماه" else "تخریب وارد نشده",
+            modifier = Modifier.weight(1f)
+        )
+        Stat(
+            "قیمت زمین",
+            if (r.landPrice > 0) moneyText(r.landPrice) else "—",
+            sub = if (r.landPrice > 0) "به پول امروز، بدون تورم" else "زمین وارد نشده",
+            modifier = Modifier.weight(1f)
+        )
+    }
+    Spacer(Modifier.height(10.dp))
+    Card {
+        Column {
+            if (r.demolition.on) {
+                FactorRow("تخریب و حمل نخاله", "${faInt(r.demolition.area)} متر × ${faInt(r.demolition.rate)} تومان + ${pct(r.demolition.permitPct * 100, 0)} عوارض", moneyText(r.demolition.cost))
+                Divider()
+                FactorRow("اثر تورم روی تخریب", "${faInt(r.demolition.months.toDouble())} ماه", moneyText(r.demolition.inflated - r.demolition.cost))
+                Divider()
+            }
+            if (r.landPrice > 0) {
+                FactorRow("قیمت زمین", "به پول امروز", moneyText(r.landPrice))
+                Divider()
+            }
+            FactorRow("جمع کل پروژه (ساخت + تخریب + زمین)", "مدت کل با تخریب: ${faInt(r.project.totalMonths.toDouble())} ماه", moneyText(r.project.noInflation), mult = true)
+            Divider()
+            FactorRow("جمع کل با تورم", null, moneyText(r.project.withInflation))
+        }
+    }
+
     SectionTitle("تفکیک گروه‌های کاری", "درصد از کل فیزیکی")
     Card {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -566,12 +629,21 @@ fun ResultTab(r: Estimate, snap: Snapshot) {
         }
     }
 
-    SectionTitle("مراحل ساخت", "۱۲ مرحله")
-    Card(padding = 8.dp) {
-        Table(
-            headers = listOf("مرحله", "سهم", "مبلغ"),
-            rows = r.stages.map { st -> listOf(st.label, pct(st.share * 100), moneyText(st.amount)) }
-        )
+    SectionTitle("مراحل ساخت و ریز کارها", "۱۲ مرحله")
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        r.stages.forEachIndexed { i, st ->
+            val items = STAGE_ITEMS.getOrNull(i).orEmpty()
+            Acc("${faInt((i + 1).toDouble())}. ${st.label}", open = false) {
+                Txt(
+                    "سهم: ${pct(st.share * 100)} · مبلغ: ${moneyText(st.amount)} · ماه ${faInt(st.monthStart.toDouble())} تا ${faInt(st.monthEnd.toDouble())}",
+                    size = 12f, color = Muted, lineHeight = 20f
+                )
+                items.forEach { item ->
+                    FactorRow(item, null, moneyText(st.amount / items.size))
+                    Divider()
+                }
+            }
+        }
     }
 
     SectionTitle("ضرایب محاسبه")
@@ -606,41 +678,6 @@ fun ResultTab(r: Estimate, snap: Snapshot) {
                     Divider()
                 }
             }
-        }
-    }
-
-    SectionTitle("زمین و تخریب", "خارج از هزینه ساخت")
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Stat(
-            "هزینه تخریب و حمل نخاله",
-            if (r.demolition.on) moneyText(r.demolition.cost) else "—",
-            tone = if (r.demolition.on) "warn" else "",
-            sub = if (r.demolition.on) "${faInt(r.demolition.area)} متر · ${faInt(r.demolition.months.toDouble())} ماه" else "تخریب وارد نشده",
-            modifier = Modifier.weight(1f)
-        )
-        Stat(
-            "قیمت زمین",
-            if (r.landPrice > 0) moneyText(r.landPrice) else "—",
-            sub = if (r.landPrice > 0) "به پول امروز، بدون تورم" else "زمین وارد نشده",
-            modifier = Modifier.weight(1f)
-        )
-    }
-    Spacer(Modifier.height(10.dp))
-    Card {
-        Column {
-            if (r.demolition.on) {
-                FactorRow("تخریب و حمل نخاله", "${faInt(r.demolition.area)} متر × ${faInt(r.demolition.rate)} تومان + ${pct(r.demolition.permitPct * 100, 0)} عوارض", moneyText(r.demolition.cost))
-                Divider()
-                FactorRow("اثر تورم روی تخریب", "${faInt(r.demolition.months.toDouble())} ماه", moneyText(r.demolition.inflated - r.demolition.cost))
-                Divider()
-            }
-            if (r.landPrice > 0) {
-                FactorRow("قیمت زمین", "به پول امروز", moneyText(r.landPrice))
-                Divider()
-            }
-            FactorRow("جمع کل پروژه (ساخت + تخریب + زمین)", "مدت کل با تخریب: ${faInt(r.project.totalMonths.toDouble())} ماه", moneyText(r.project.noInflation), mult = true)
-            Divider()
-            FactorRow("جمع کل با تورم", null, moneyText(r.project.withInflation))
         }
     }
 
