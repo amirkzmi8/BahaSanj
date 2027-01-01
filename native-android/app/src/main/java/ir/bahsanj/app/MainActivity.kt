@@ -638,10 +638,11 @@ fun ResultTab(r: Estimate, snap: Snapshot) {
                     "سهم: ${pct(st.share * 100)} · مبلغ: ${moneyText(st.amount)} · ماه ${faInt(st.monthStart.toDouble())} تا ${faInt(st.monthEnd.toDouble())}",
                     size = 12f, color = Muted, lineHeight = 20f
                 )
+                Txt("ریز کارهای این مرحله:", size = 12.5f, bold = true, color = Ink2)
                 items.forEach { item ->
-                    FactorRow(item, null, moneyText(st.amount / items.size))
-                    Divider()
+                    Txt("•  $item", size = 13f, color = Ink2, lineHeight = 24f)
                 }
+                Hint("مبلغ کل این مرحله بالاست؛ داده‌ی دقیق تفکیک مبلغ بین ریز کارها در دست نیست و برای آن عدد حدسی نمایش داده نمی‌شود.")
             }
         }
     }

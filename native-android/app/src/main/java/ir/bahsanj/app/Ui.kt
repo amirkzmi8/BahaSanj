@@ -490,12 +490,9 @@ fun SwitchRow(label: String, pctText: String?, checked: Boolean, onChange: (Bool
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Txt(label, size = 13.5f)
-            if (pctText != null) {
-                Spacer(Modifier.width(6.dp))
-                Txt(pctText, size = 12f, color = Muted)
-            }
+        Column(Modifier.weight(1f).padding(end = 10.dp)) {
+            Txt(label, size = 13.5f, lineHeight = 22f)
+            if (pctText != null) Txt(pctText, size = 12f, color = Muted)
         }
         Switch(
             checked = checked,
@@ -602,38 +599,41 @@ fun Acc(title: String, open: Boolean, body: @Composable () -> Unit) {
 
 @Composable
 fun ScheduleChart(rows: List<ScheduleRow>) {
-    val n = rows.size.coerceAtLeast(1)
-    val barW = 22f
-    val step = 34f
-    val chartW = (n * step + 16f)
-    val max = rows.maxOfOrNull { it.inflated }?.takeIf { it > 0 } ?: 1.0
+    val n = rows.size
+    if (n == 0) return
+    val max = rows.maxOf { it.inflated }.takeIf { it > 0 } ?: 1.0
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(15.dp))
             .background(Surface)
             .border(1.dp, Line, RoundedCornerShape(15.dp))
-            .padding(vertical = 12.dp)
+            .padding(12.dp)
     ) {
-        Box(Modifier.fillMaxWidth().horizontalScrollCompat()) {
-            Canvas(modifier = Modifier.size(width = chartW.dp, height = 190.dp)) {
-                val padB = 30f
-                val padT = 16f
-                val h = size.height
-                drawLine(Line, Offset(0f, h - padB), Offset(size.width, h - padB), strokeWidth = 1f)
-                rows.forEachIndexed { i, m ->
-                    val x = 8f + i * step + (step - barW) / 2f
-                    val hAll = (h - padB - padT) * (m.inflated / max).toFloat()
-                    val hBase = (h - padB - padT) * (m.base / max).toFloat()
-                    drawRect(Color(0xFF0E7C66), Offset(x, h - padB - hAll), Size(barW, hAll))
-                    drawRect(AccentBorder, Offset(x, h - padB - hBase), Size(barW, hBase))
-                }
+        Canvas(modifier = Modifier.fillMaxWidth().height(180.dp)) {
+            val h = size.height
+            val w = size.width
+            val slot = w / n
+            val barW = slot * 0.62f
+            val usable = h - 4f
+            drawLine(Line, Offset(0f, h - 1f), Offset(w, h - 1f), strokeWidth = 1f)
+            rows.forEachIndexed { i, m ->
+                val x = i * slot + (slot - barW) / 2f
+                val hAll = usable * (m.inflated / max).toFloat()
+                val hBase = usable * (m.base / max).toFloat()
+                drawRect(Accent, Offset(x, h - hAll), Size(barW, hAll))
+                drawRect(AccentBorder, Offset(x, h - hBase), Size(barW, hBase))
             }
         }
         Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
-            horizontalArrangement = Arrangement.Center
+            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
+            Txt("ماه ${faInt(1.0)}", size = 11f, color = Muted)
+            Txt("ماه ${faInt(n.toDouble())}", size = 11f, color = Muted)
+        }
+        Spacer(Modifier.height(6.dp))
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
             LegendDot(AccentBorder, "پرداخت به پول امروز")
             Spacer(Modifier.width(14.dp))
             LegendDot(Accent, "مبلغ اسمی با تورم")
