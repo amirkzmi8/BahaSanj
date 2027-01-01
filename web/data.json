@@ -32,7 +32,7 @@
     "min": 115005,
     "max": 130999,
     "n": 6,
-    "updated": "۱۰ دی ۱۴۰۵ · ۱۷:۵۵",
+    "updated": "۱۱ دی ۱۴۰۵ · ۰۱:۲۰",
     "source": "ahan-sazeh.ir",
     "note": "میانه نرخ کارخانه‌ها + ۱۰٪ ارزش افزوده، سایز ۱۴ تا ۲۵"
    },
@@ -102,7 +102,7 @@
     "url": "https://khanedade.ir/materials/gypsum"
    }
   },
-  "fetched_at": 1798741178.75499,
+  "fetched_at": 1798767953.8546286,
   "source": "khanedade.ir + ahan-sazeh.ir",
   "stale": false,
   "errors": null
@@ -114,18 +114,18 @@
   "month_label": "آذر",
   "source_url": "https://www.aryanews.com/fa/News/120261229175555598/%D9%85%DB%8C%D8%B2%D8%A7%D9%86-%D8%AA%D9%88%D8%B1%D9%85-%D8%A2%D8%B0%D8%B1%D9%85%D8%A7%D9%87-%D8%A7%D8%B9%D9%84%D8%A7%D9%85-%D8%B4%D8%AF",
   "fallback": false,
-  "fetched_at": 1798741198.5918198
+  "fetched_at": 1798767968.2435417
  },
  "index": 1.0292,
  "index_detail": [],
- "server_time": 1798741178.75499,
+ "server_time": 1798767953.8546286,
  "cache_age_sec": 0,
  "auto": {
   "enabled": true,
   "interval_hours": 3,
-  "last": 1798741178.75499,
-  "next": 1798751978.75499,
-  "runs": 10,
+  "last": 1798767953.8546286,
+  "next": 1798778753.8546286,
+  "runs": 11,
   "nightly": "03:10",
   "mode": "static"
  }
